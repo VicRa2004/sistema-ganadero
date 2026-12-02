@@ -55,6 +55,10 @@ Los casos de uso representan las transacciones y flujos del negocio ganadero:
   - **Entrada:** id o identificador (arete).
   - **Salida:** DTO completo del animal (incluye detalles de raza, rancho y propietario).
 
+* **`ListarFotosGanadoUseCase`**, **`AgregarFotoGanadoUseCase`**, **`EliminarFotoGanadoUseCase`** (`GET`/`POST /api/ganado/:id/fotos`, `DELETE /api/ganado/:id/fotos/:fotoId`)
+  - **Entrada:** id del ganado; al agregar, una imagen en el campo multipart `foto`.
+  - **Salida:** `FotoGanadoOutputDto` (`id`, `ruta`, `fecha`). Eliminar borra también el archivo (`204`).
+
 ---
 
 ## 3. Persistencia (Prisma Suggestion)

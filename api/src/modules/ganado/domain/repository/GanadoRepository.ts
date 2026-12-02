@@ -17,6 +17,12 @@ export interface TrasladoRegistro {
 	terrenoDestino: { id: number; nombre: string };
 }
 
+export interface FotoRegistro {
+	id: number;
+	ruta: string;
+	fecha: Date;
+}
+
 export interface GanadoRepository {
 	findById(id: number): Promise<Ganado | null>;
 	findByIdentificador(identificador: string): Promise<Ganado | null>;
@@ -31,6 +37,11 @@ export interface GanadoRepository {
 	findPesajes(ganadoId: number): Promise<Pesaje[]>;
 	/** Historial de traslados del animal, del más reciente al más antiguo. */
 	findTraslados(ganadoId: number): Promise<TrasladoRegistro[]>;
+	/** Fotos del animal, de la más reciente a la más antigua. */
+	findFotos(ganadoId: number): Promise<FotoRegistro[]>;
+	agregarFoto(ganadoId: number, ruta: string): Promise<FotoRegistro>;
+	/** Borra la foto del animal y devuelve su ruta; null si no existe. */
+	eliminarFoto(ganadoId: number, fotoId: number): Promise<string | null>;
 	/** Promedio de peso de animales activos de la misma raza y franja de edad. */
 	obtenerPromedioPesoRazaEdad(params: {
 		razaId: number;

@@ -135,6 +135,12 @@ export interface TrasladoOutputDto {
 	terrenoDestino: { id: number; nombre: string };
 }
 
+export interface FotoGanadoOutputDto {
+	id: number;
+	ruta: string;
+	fecha: string;
+}
+
 export interface HistorialPesajesOutputDto {
 	pesajes: PesajeOutputDto[];
 	gananciaDiariaAcumulada: number | null;

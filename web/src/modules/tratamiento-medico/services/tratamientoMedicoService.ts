@@ -1,6 +1,7 @@
 import { api } from "@/config/axios";
 import type {
 	ActualizarTratamientoInput,
+	AdjuntoTratamientoDto,
 	PaginatedResponse,
 	ProgramarTratamientoInput,
 	RegistrarAplicacionDiariaInput,
@@ -69,6 +70,31 @@ export const tratamientoMedicoService = {
 			input,
 		);
 		return data;
+	},
+
+	async listarAdjuntos(id: number): Promise<AdjuntoTratamientoDto[]> {
+		const { data } = await api.get<AdjuntoTratamientoDto[]>(
+			`/tratamientos-medicos/${id}/adjuntos`,
+		);
+		return data;
+	},
+
+	async agregarAdjunto(
+		id: number,
+		archivo: File,
+	): Promise<AdjuntoTratamientoDto> {
+		const formData = new FormData();
+		formData.append("archivo", archivo);
+		const { data } = await api.post<AdjuntoTratamientoDto>(
+			`/tratamientos-medicos/${id}/adjuntos`,
+			formData,
+			{ headers: { "Content-Type": "multipart/form-data" } },
+		);
+		return data;
+	},
+
+	async eliminarAdjunto(id: number, adjuntoId: number): Promise<void> {
+		await api.delete(`/tratamientos-medicos/${id}/adjuntos/${adjuntoId}`);
 	},
 
 	async eliminar(id: number): Promise<void> {

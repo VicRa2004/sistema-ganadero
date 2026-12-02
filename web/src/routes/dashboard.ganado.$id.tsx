@@ -12,6 +12,7 @@ import { GanadoFormDialog } from "@/components/ganado/GanadoFormDialog";
 import { GanadoPesajeDialog } from "@/components/ganado/GanadoPesajeDialog";
 import { GanadoTrasladoDialog } from "@/components/ganado/GanadoTrasladoDialog";
 import { EliminarGanadoDialog } from "@/components/ganado/EliminarGanadoDialog";
+import { FotosGanadoCard } from "@/components/ganado/FotosGanadoCard";
 import { HistorialPesajesCard } from "@/components/ganado/HistorialPesajesCard";
 import { HistorialTrasladosCard } from "@/components/ganado/HistorialTrasladosCard";
 import { HistorialSanitarioCard } from "@/components/ganado/HistorialSanitarioCard";
@@ -380,6 +381,8 @@ function DetalleGanadoComponent() {
 					</div>
 				</CardContent>
 			</Card>
+
+			<FotosGanadoCard ganadoId={ganado.id} />
 
 			<HistorialPesajesCard ganadoId={ganado.id} />
 

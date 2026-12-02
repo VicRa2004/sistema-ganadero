@@ -42,3 +42,10 @@ export interface TratamientoMedicoOutputDto {
 	createdAt?: string;
 	updatedAt?: string;
 }
+
+export interface AdjuntoTratamientoOutputDto {
+	id: number;
+	nombre: string;
+	ruta: string;
+	fecha: string;
+}

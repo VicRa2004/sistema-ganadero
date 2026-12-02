@@ -16,6 +16,13 @@ export interface TratamientoMedicoDto {
 	updatedAt?: string;
 }
 
+export interface AdjuntoTratamientoDto {
+	id: number;
+	nombre: string;
+	ruta: string;
+	fecha: string;
+}
+
 export interface ProgramarTratamientoInput {
 	ganadoId: number;
 	diagnostico: string;

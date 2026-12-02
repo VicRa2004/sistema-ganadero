@@ -4,6 +4,7 @@ import type {
 	ActualizarGanadoInput,
 	ConfirmacionImportacionGanadoDto,
 	DarDeBajaGanadoInput,
+	FotoGanadoDto,
 	GanadoDetalleDto,
 	GanadoDto,
 	GanadoFilters,
@@ -93,6 +94,26 @@ export const ganadoService = {
 	async listarTraslados(id: number): Promise<TrasladoDto[]> {
 		const { data } = await api.get<TrasladoDto[]>(`/ganado/${id}/traslados`);
 		return data;
+	},
+
+	async listarFotos(id: number): Promise<FotoGanadoDto[]> {
+		const { data } = await api.get<FotoGanadoDto[]>(`/ganado/${id}/fotos`);
+		return data;
+	},
+
+	async agregarFoto(id: number, archivo: File): Promise<FotoGanadoDto> {
+		const formData = new FormData();
+		formData.append("foto", archivo);
+		const { data } = await api.post<FotoGanadoDto>(
+			`/ganado/${id}/fotos`,
+			formData,
+			{ headers: { "Content-Type": "multipart/form-data" } },
+		);
+		return data;
+	},
+
+	async eliminarFoto(id: number, fotoId: number): Promise<void> {
+		await api.delete(`/ganado/${id}/fotos/${fotoId}`);
 	},
 
 	async listarPesajes(id: number): Promise<HistorialPesajesDto> {

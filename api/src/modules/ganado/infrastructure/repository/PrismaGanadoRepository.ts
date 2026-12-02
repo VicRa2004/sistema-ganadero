@@ -10,6 +10,7 @@ import type { SexoGanado } from "../../domain/Ganado";
 import type { NuevoPesaje, Pesaje } from "../../domain/Pesaje";
 import type { GanadoFilters } from "../../domain/repository/GanadoFilters";
 import type {
+	FotoRegistro,
 	GanadoRepository,
 	PromedioPesoRazaEdadResult,
 	TrasladoRegistro,
@@ -221,6 +222,34 @@ export class PrismaGanadoRepository implements GanadoRepository {
 				terrenoDestino: terreno,
 			},
 		});
+	}
+
+	public async findFotos(ganadoId: number): Promise<FotoRegistro[]> {
+		const records = await prisma.fotoGanado.findMany({
+			where: { ganadoId },
+			orderBy: { id: "desc" },
+		});
+		return records.map((r) => ({ id: r.id, ruta: r.ruta, fecha: r.createdAt }));
+	}
+
+	public async agregarFoto(
+		ganadoId: number,
+		ruta: string,
+	): Promise<FotoRegistro> {
+		const r = await prisma.fotoGanado.create({ data: { ganadoId, ruta } });
+		return { id: r.id, ruta: r.ruta, fecha: r.createdAt };
+	}
+
+	public async eliminarFoto(
+		ganadoId: number,
+		fotoId: number,
+	): Promise<string | null> {
+		const foto = await prisma.fotoGanado.findFirst({
+			where: { id: fotoId, ganadoId },
+		});
+		if (!foto) return null;
+		await prisma.fotoGanado.delete({ where: { id: fotoId } });
+		return foto.ruta;
 	}
 
 	public async obtenerPromedioPesoRazaEdad({

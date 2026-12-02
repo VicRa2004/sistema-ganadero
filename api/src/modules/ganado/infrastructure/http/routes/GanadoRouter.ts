@@ -19,6 +19,9 @@ import type { ExportarGanadoCsvController } from "../controllers/ExportarGanadoC
 import type { ExportarFichaGanadoPdfController } from "../controllers/ExportarFichaGanadoPdfController";
 import type { ObtenerGenealogiaController } from "../controllers/ObtenerGenealogiaController";
 import type { ListarTrasladosController } from "../controllers/ListarTrasladosController";
+import type { ListarFotosGanadoController } from "../controllers/ListarFotosGanadoController";
+import type { AgregarFotoGanadoController } from "../controllers/AgregarFotoGanadoController";
+import type { EliminarFotoGanadoController } from "../controllers/EliminarFotoGanadoController";
 
 @injectable()
 export class GanadoRouter {
@@ -63,6 +66,12 @@ export class GanadoRouter {
 		private readonly genealogiaController: ObtenerGenealogiaController,
 		@inject("ListarTrasladosController")
 		private readonly listarTrasladosController: ListarTrasladosController,
+		@inject("ListarFotosGanadoController")
+		private readonly listarFotosGanadoController: ListarFotosGanadoController,
+		@inject("AgregarFotoGanadoController")
+		private readonly agregarFotoGanadoController: AgregarFotoGanadoController,
+		@inject("EliminarFotoGanadoController")
+		private readonly eliminarFotoGanadoController: EliminarFotoGanadoController,
 	) {
 		this.router = new Hono();
 		this.initRoutes();
@@ -179,6 +188,30 @@ export class GanadoRouter {
 			"/:id/baja",
 			this.requirePermissionMiddleware.handle("ganado", "update"),
 			this.darDeBajaController.run.bind(this.darDeBajaController),
+		);
+
+		this.router.get(
+			"/:id/fotos",
+			this.requirePermissionMiddleware.handle("ganado", "read"),
+			this.listarFotosGanadoController.run.bind(
+				this.listarFotosGanadoController,
+			),
+		);
+
+		this.router.post(
+			"/:id/fotos",
+			this.requirePermissionMiddleware.handle("ganado", "update"),
+			this.agregarFotoGanadoController.run.bind(
+				this.agregarFotoGanadoController,
+			),
+		);
+
+		this.router.delete(
+			"/:id/fotos/:fotoId",
+			this.requirePermissionMiddleware.handle("ganado", "update"),
+			this.eliminarFotoGanadoController.run.bind(
+				this.eliminarFotoGanadoController,
+			),
 		);
 	}
 }

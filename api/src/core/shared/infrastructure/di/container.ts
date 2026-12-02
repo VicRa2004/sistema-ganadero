@@ -153,6 +153,14 @@ import { ObtenerGenealogiaController } from "@/modules/ganado/infrastructure/htt
 import { RegistrarGanadoUseCase } from "@/modules/ganado/application/useCases/RegistrarGanadoUseCase";
 import { RegistrarPesajeUseCase } from "@/modules/ganado/application/useCases/RegistrarPesajeUseCase";
 import { ListarPesajesUseCase } from "@/modules/ganado/application/useCases/ListarPesajesUseCase";
+import {
+	AgregarFotoGanadoUseCase,
+	EliminarFotoGanadoUseCase,
+	ListarFotosGanadoUseCase,
+} from "@/modules/ganado/application/useCases/FotoGanadoUseCases";
+import { ListarFotosGanadoController } from "@/modules/ganado/infrastructure/http/controllers/ListarFotosGanadoController";
+import { AgregarFotoGanadoController } from "@/modules/ganado/infrastructure/http/controllers/AgregarFotoGanadoController";
+import { EliminarFotoGanadoController } from "@/modules/ganado/infrastructure/http/controllers/EliminarFotoGanadoController";
 import { ListarTrasladosUseCase } from "@/modules/ganado/application/useCases/ListarTrasladosUseCase";
 import { TrasladarGanadoUseCase } from "@/modules/ganado/application/useCases/TrasladarGanadoUseCase";
 import { ObtenerFichaGanadoUseCase } from "@/modules/ganado/application/useCases/ObtenerFichaGanadoUseCase";
@@ -226,6 +234,14 @@ import { ObtenerTratamientoController } from "@/modules/tratamiento-medico/infra
 import { ListarTratamientosController } from "@/modules/tratamiento-medico/infrastructure/http/controllers/ListarTratamientosController";
 import { ListarTratamientosPorGanadoController } from "@/modules/tratamiento-medico/infrastructure/http/controllers/ListarTratamientosPorGanadoController";
 import { EliminarTratamientoController } from "@/modules/tratamiento-medico/infrastructure/http/controllers/EliminarTratamientoController";
+import {
+	AgregarAdjuntoTratamientoUseCase,
+	EliminarAdjuntoTratamientoUseCase,
+	ListarAdjuntosTratamientoUseCase,
+} from "@/modules/tratamiento-medico/application/useCases/AdjuntoTratamientoUseCases";
+import { ListarAdjuntosTratamientoController } from "@/modules/tratamiento-medico/infrastructure/http/controllers/ListarAdjuntosTratamientoController";
+import { AgregarAdjuntoTratamientoController } from "@/modules/tratamiento-medico/infrastructure/http/controllers/AgregarAdjuntoTratamientoController";
+import { EliminarAdjuntoTratamientoController } from "@/modules/tratamiento-medico/infrastructure/http/controllers/EliminarAdjuntoTratamientoController";
 import { TratamientoMedicoRouter } from "@/modules/tratamiento-medico/infrastructure/http/routes/TratamientoMedicoRouter";
 
 // Notificaciones & Outbox
@@ -679,6 +695,15 @@ container.register("ListarPesajesUseCase", {
 container.register("ListarTrasladosUseCase", {
 	useClass: ListarTrasladosUseCase,
 });
+container.register("ListarFotosGanadoUseCase", {
+	useClass: ListarFotosGanadoUseCase,
+});
+container.register("AgregarFotoGanadoUseCase", {
+	useClass: AgregarFotoGanadoUseCase,
+});
+container.register("EliminarFotoGanadoUseCase", {
+	useClass: EliminarFotoGanadoUseCase,
+});
 container.register("TrasladarGanadoUseCase", {
 	useClass: TrasladarGanadoUseCase,
 });
@@ -714,6 +739,15 @@ container.register("ListarPesajesController", {
 });
 container.register("ListarTrasladosController", {
 	useClass: ListarTrasladosController,
+});
+container.register("ListarFotosGanadoController", {
+	useClass: ListarFotosGanadoController,
+});
+container.register("AgregarFotoGanadoController", {
+	useClass: AgregarFotoGanadoController,
+});
+container.register("EliminarFotoGanadoController", {
+	useClass: EliminarFotoGanadoController,
 });
 container.register("TrasladarGanadoController", {
 	useClass: TrasladarGanadoController,
@@ -875,6 +909,15 @@ container.register("ListarTratamientosPorGanadoUseCase", {
 container.register("EliminarTratamientoUseCase", {
 	useClass: EliminarTratamientoUseCase,
 });
+container.register("ListarAdjuntosTratamientoUseCase", {
+	useClass: ListarAdjuntosTratamientoUseCase,
+});
+container.register("AgregarAdjuntoTratamientoUseCase", {
+	useClass: AgregarAdjuntoTratamientoUseCase,
+});
+container.register("EliminarAdjuntoTratamientoUseCase", {
+	useClass: EliminarAdjuntoTratamientoUseCase,
+});
 
 // Módulo Tratamiento Médico - Controladores
 container.register("RecetarTratamientoController", {
@@ -900,6 +943,15 @@ container.register("ListarTratamientosPorGanadoController", {
 });
 container.register("EliminarTratamientoController", {
 	useClass: EliminarTratamientoController,
+});
+container.register("ListarAdjuntosTratamientoController", {
+	useClass: ListarAdjuntosTratamientoController,
+});
+container.register("AgregarAdjuntoTratamientoController", {
+	useClass: AgregarAdjuntoTratamientoController,
+});
+container.register("EliminarAdjuntoTratamientoController", {
+	useClass: EliminarAdjuntoTratamientoController,
 });
 
 // Módulo Tratamiento Médico - Router

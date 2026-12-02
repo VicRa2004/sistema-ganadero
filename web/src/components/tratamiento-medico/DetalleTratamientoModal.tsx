@@ -1,3 +1,4 @@
+import { AdjuntosTratamiento } from "@/components/tratamiento-medico/AdjuntosTratamiento";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -156,6 +157,8 @@ export function DetalleTratamientoModal({
 								</div>
 							</div>
 						</div>
+
+						<AdjuntosTratamiento tratamientoId={tratamiento.id} />
 
 						{/* Pie de modal */}
 						<div className="flex justify-end pt-3 border-t border-border">

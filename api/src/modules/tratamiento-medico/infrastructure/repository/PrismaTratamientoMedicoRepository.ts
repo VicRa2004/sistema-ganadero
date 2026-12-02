@@ -5,7 +5,10 @@ import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import type { TratamientoMedicoFilters } from "../../domain/repository/TratamientoMedicoFilters";
-import type { TratamientoMedicoRepository } from "../../domain/repository/TratamientoMedicoRepository";
+import type {
+	AdjuntoRegistro,
+	TratamientoMedicoRepository,
+} from "../../domain/repository/TratamientoMedicoRepository";
 import { TratamientoMedico } from "../../domain/TratamientoMedico";
 
 const includeRelations = {
@@ -169,6 +172,42 @@ export class PrismaTratamientoMedicoRepository
 			include: includeRelations,
 		});
 		return this.toDomain(record);
+	}
+
+	public async findAdjuntos(tratamientoId: number): Promise<AdjuntoRegistro[]> {
+		const records = await prisma.adjuntoTratamiento.findMany({
+			where: { tratamientoId },
+			orderBy: { id: "desc" },
+		});
+		return records.map(({ id, nombre, ruta, createdAt }) => ({
+			id,
+			nombre,
+			ruta,
+			fecha: createdAt,
+		}));
+	}
+
+	public async agregarAdjunto(
+		tratamientoId: number,
+		adjunto: { nombre: string; ruta: string },
+	): Promise<AdjuntoRegistro> {
+		const { id, nombre, ruta, createdAt } =
+			await prisma.adjuntoTratamiento.create({
+				data: { tratamientoId, ...adjunto },
+			});
+		return { id, nombre, ruta, fecha: createdAt };
+	}
+
+	public async eliminarAdjunto(
+		tratamientoId: number,
+		adjuntoId: number,
+	): Promise<string | null> {
+		const adjunto = await prisma.adjuntoTratamiento.findFirst({
+			where: { id: adjuntoId, tratamientoId },
+		});
+		if (!adjunto) return null;
+		await prisma.adjuntoTratamiento.delete({ where: { id: adjuntoId } });
+		return adjunto.ruta;
 	}
 
 	public async delete(id: number): Promise<void> {

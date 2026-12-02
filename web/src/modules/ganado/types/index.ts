@@ -189,6 +189,12 @@ export interface GenealogiaDto {
 	descendencia: DescendienteDto[];
 }
 
+export interface FotoGanadoDto {
+	id: number;
+	ruta: string;
+	fecha: string;
+}
+
 export interface TrasladarGanadoInput {
 	terrenoId: number;
 }

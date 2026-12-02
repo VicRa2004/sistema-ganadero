@@ -19,6 +19,7 @@ export const queryKeys = {
 			["ganado", "ficha", idOrIdentificador] as const,
 		pesajes: (id: number) => ["ganado", "pesajes", id] as const,
 		traslados: (id: number) => ["ganado", "traslados", id] as const,
+		fotos: (id: number) => ["ganado", "fotos", id] as const,
 		genealogia: (id: number, generaciones?: number) =>
 			["ganado", "genealogia", id, generaciones] as const,
 		motivosBaja: () => ["ganado", "motivos-baja"] as const,
@@ -77,6 +78,7 @@ export const queryKeys = {
 		list: (filters?: unknown) =>
 			["tratamientos-medicos", "list", filters] as const,
 		detail: (id: number) => ["tratamientos-medicos", "detail", id] as const,
+		adjuntos: (id: number) => ["tratamientos-medicos", "adjuntos", id] as const,
 		porGanado: (ganadoId: number) =>
 			["tratamientos-medicos", "ganado", ganadoId] as const,
 	},

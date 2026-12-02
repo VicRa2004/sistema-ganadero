@@ -72,6 +72,10 @@ La entidad principal `TratamientoMedico` define la receta y el estado de la inte
   - **Entrada:** `id` del tratamiento.
   - **Salida:** `void` (HTTP `204 No Content`, soft delete).
 
+* **`ListarAdjuntosTratamientoUseCase`**, **`AgregarAdjuntoTratamientoUseCase`**, **`EliminarAdjuntoTratamientoUseCase`** (`GET`/`POST /api/tratamientos-medicos/:id/adjuntos`, `DELETE /api/tratamientos-medicos/:id/adjuntos/:adjuntoId`)
+  - **Entrada:** `id` del tratamiento; al agregar, un archivo (PDF, JPEG, PNG o WebP) en el campo multipart `archivo`.
+  - **Salida:** `AdjuntoTratamientoOutputDto` (`id`, `nombre`, `ruta`, `fecha`). Eliminar borra también el archivo (`204`).
+
 ---
 
 ## 3. Persistencia (`schema.prisma`)

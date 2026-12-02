@@ -327,6 +327,7 @@ model Ganado {
   lotes                  LoteGanado[]
   movimientosInsumo      MovimientoInsumo[]
   traslados              HistorialTraslado[]
+  fotos                  FotoGanado[]
 
   @@index([terrenoId])
   @@index([razaId])
@@ -365,6 +366,18 @@ model HistorialTraslado {
 
   @@index([ganadoId, fecha])
   @@map("historial_traslado")
+}
+
+model FotoGanado {
+  id        Int      @id @default(autoincrement()) @map("fot_id")
+  ganadoId  Int      @map("fot_fkganado")
+  ruta      String   @map("fot_ruta") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ganado Ganado @relation(fields: [ganadoId], references: [id], onDelete: Cascade)
+
+  @@index([ganadoId])
+  @@map("foto_ganado")
 }
 
 model Insumo {
@@ -455,11 +468,25 @@ model TratamientoMedico {
   ganado      Ganado       @relation(fields: [ganadoId], references: [id], onDelete: Restrict)
   insumo      Insumo       @relation(fields: [insumoId], references: [id], onDelete: Restrict)
   veterinario Veterinario? @relation(fields: [veterinarioId], references: [id], onDelete: Restrict)
+  adjuntos    AdjuntoTratamiento[]
 
   @@index([ganadoId])
   @@index([activo])
   @@index([fechaFin])
   @@map("tratamiento_medico")
+}
+
+model AdjuntoTratamiento {
+  id            Int      @id @default(autoincrement()) @map("adj_id")
+  tratamientoId Int      @map("adj_fktratamiento")
+  nombre        String   @map("adj_nombre") @db.VarChar(255)
+  ruta          String   @map("adj_ruta") @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  tratamiento TratamientoMedico @relation(fields: [tratamientoId], references: [id], onDelete: Cascade)
+
+  @@index([tratamientoId])
+  @@map("adjunto_tratamiento")
 }
 
 model EventoReproductivo {

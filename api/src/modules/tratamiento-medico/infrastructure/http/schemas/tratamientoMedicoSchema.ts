@@ -9,6 +9,13 @@ const positiveIntOptionalQuery = z.preprocess((val) => {
 	return Number(val);
 }, z.number().int().positive().optional());
 
+export const tratamientoIdSchema = z.object({
+	id: z
+		.string()
+		.regex(/^\d+$/, "El ID debe ser un número válido")
+		.transform(Number),
+});
+
 export const recetarTratamientoSchema = z.object({
 	ganadoId: z
 		.number()

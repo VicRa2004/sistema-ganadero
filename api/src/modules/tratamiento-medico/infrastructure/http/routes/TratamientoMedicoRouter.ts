@@ -10,6 +10,9 @@ import type { ListarTratamientosPorGanadoController } from "../controllers/Lista
 import type { ObtenerTratamientoController } from "../controllers/ObtenerTratamientoController";
 import type { RecetarTratamientoController } from "../controllers/RecetarTratamientoController";
 import type { RegistrarAplicacionDiariaController } from "../controllers/RegistrarAplicacionDiariaController";
+import type { ListarAdjuntosTratamientoController } from "../controllers/ListarAdjuntosTratamientoController";
+import type { AgregarAdjuntoTratamientoController } from "../controllers/AgregarAdjuntoTratamientoController";
+import type { EliminarAdjuntoTratamientoController } from "../controllers/EliminarAdjuntoTratamientoController";
 
 @injectable()
 export class TratamientoMedicoRouter {
@@ -36,6 +39,12 @@ export class TratamientoMedicoRouter {
 		private readonly listarPorGanadoController: ListarTratamientosPorGanadoController,
 		@inject("EliminarTratamientoController")
 		private readonly eliminarController: EliminarTratamientoController,
+		@inject("ListarAdjuntosTratamientoController")
+		private readonly listarAdjuntosTratamientoController: ListarAdjuntosTratamientoController,
+		@inject("AgregarAdjuntoTratamientoController")
+		private readonly agregarAdjuntoTratamientoController: AgregarAdjuntoTratamientoController,
+		@inject("EliminarAdjuntoTratamientoController")
+		private readonly eliminarAdjuntoTratamientoController: EliminarAdjuntoTratamientoController,
 	) {
 		this.router = new Hono();
 		this.initRoutes();
@@ -92,6 +101,30 @@ export class TratamientoMedicoRouter {
 			"/:id",
 			this.requirePermissionMiddleware.handle("tratamientos-medicos", "delete"),
 			this.eliminarController.run.bind(this.eliminarController),
+		);
+
+		this.router.get(
+			"/:id/adjuntos",
+			this.requirePermissionMiddleware.handle("tratamientos-medicos", "read"),
+			this.listarAdjuntosTratamientoController.run.bind(
+				this.listarAdjuntosTratamientoController,
+			),
+		);
+
+		this.router.post(
+			"/:id/adjuntos",
+			this.requirePermissionMiddleware.handle("tratamientos-medicos", "update"),
+			this.agregarAdjuntoTratamientoController.run.bind(
+				this.agregarAdjuntoTratamientoController,
+			),
+		);
+
+		this.router.delete(
+			"/:id/adjuntos/:adjuntoId",
+			this.requirePermissionMiddleware.handle("tratamientos-medicos", "update"),
+			this.eliminarAdjuntoTratamientoController.run.bind(
+				this.eliminarAdjuntoTratamientoController,
+			),
 		);
 	}
 }

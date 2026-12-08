@@ -17,6 +17,7 @@ const loginAttempts = {
 	registrarFallo: mock(async () => {}),
 	reiniciar: mock(async () => {}),
 };
+const tokens = { estaVerificado: mock(async () => true) };
 const issueSession = new IssueSessionService(
 	tokenService as any,
 	refreshTokenRepo as any,
@@ -41,6 +42,7 @@ describe("LoginUseCase", () => {
 			passwordHasher as any,
 			issueSession,
 			loginAttempts,
+			tokens as any,
 		);
 	});
 
@@ -158,5 +160,16 @@ describe("LoginUseCase", () => {
 		expect(refreshTokenRepo.create).not.toHaveBeenCalled();
 		expect(loginAttempts.reiniciar).not.toHaveBeenCalled();
 		expect(loginAttempts.registrarFallo).not.toHaveBeenCalled();
+	});
+
+	it("rechaza con 403 un correo sin verificar solo tras validar la contraseña", async () => {
+		userRepository.findByEmail.mockResolvedValue(usuario(true));
+		passwordHasher.compare.mockResolvedValue(true);
+		tokens.estaVerificado.mockResolvedValueOnce(false);
+
+		await expect(
+			useCase.run({ email: "ana@test.com", password: "x" }),
+		).rejects.toMatchObject({ code: 403 });
+		expect(refreshTokenRepo.create).not.toHaveBeenCalled();
 	});
 });

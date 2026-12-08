@@ -7,6 +7,7 @@ import type { IssueSessionService } from "../services/IssueSessionService";
 import type { UserDto } from "@/core/user/application/dtos/UserDto";
 import { UserMapper } from "@/core/user/application/mappers/UserMapper";
 import type { LoginAttemptRepository } from "../../domain/repository/LoginAttemptRepository";
+import type { TokenEmailRepository } from "../../domain/repository/TokenEmailRepository";
 
 export const MAX_INTENTOS_LOGIN = 5;
 export const MINUTOS_BLOQUEO_LOGIN = 15;
@@ -28,6 +29,8 @@ export class LoginUseCase {
 		private readonly issueSession: IssueSessionService,
 		@inject("LoginAttemptRepository")
 		private readonly loginAttempts: LoginAttemptRepository,
+		@inject("TokenEmailRepository")
+		private readonly tokens: TokenEmailRepository,
 	) {}
 
 	async run(
@@ -59,6 +62,14 @@ export class LoginUseCase {
 		}
 
 		await this.loginAttempts.reiniciar(user.getId());
+
+		// Solo se dice tras validar la contraseña: no revela qué correos existen
+		if (!(await this.tokens.estaVerificado(user.getId()))) {
+			throw new BaseError(
+				"Verifica tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.",
+				403,
+			);
+		}
 
 		const session = await this.issueSession.emitir(user);
 

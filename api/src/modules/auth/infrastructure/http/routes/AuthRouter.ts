@@ -13,6 +13,9 @@ import type { LogoutController } from "../controllers/LogoutController";
 import type { ChangePasswordController } from "../controllers/ChangePasswordController";
 import type { UpdateProfileController } from "../controllers/UpdateProfileController";
 import type { AuthMiddleware } from "../middlewares/authMiddleware";
+import type { VerificarEmailController } from "../controllers/VerificarEmailController";
+import type { SolicitarRecuperacionController } from "../controllers/SolicitarRecuperacionController";
+import type { RestablecerPasswordController } from "../controllers/RestablecerPasswordController";
 
 @injectable()
 export class AuthRouter {
@@ -33,6 +36,12 @@ export class AuthRouter {
 		private readonly updateProfileController: UpdateProfileController,
 		@inject("AuthMiddleware")
 		private readonly authMiddleware: AuthMiddleware,
+		@inject("VerificarEmailController")
+		private readonly verificarEmailController: VerificarEmailController,
+		@inject("SolicitarRecuperacionController")
+		private readonly solicitarRecuperacionController: SolicitarRecuperacionController,
+		@inject("RestablecerPasswordController")
+		private readonly restablecerPasswordController: RestablecerPasswordController,
 	) {
 		this.router = new Hono();
 		this.initRoutes();
@@ -73,6 +82,12 @@ export class AuthRouter {
 		const refreshPorIp = rateLimit({ windowMs: QUINCE_MINUTOS, max: 30 });
 		// Cambio de contraseña: 5 por IP cada 15 minutos
 		const cambioPasswordPorIp = rateLimit({ windowMs: QUINCE_MINUTOS, max: 5 });
+		// Enlaces por correo: 5 por IP cada 15 minutos (evita usar el sistema para enviar spam)
+		const enlacesPorIp = rateLimit({
+			windowMs: QUINCE_MINUTOS,
+			max: 5,
+			message: "Demasiadas solicitudes, inténtalo más tarde",
+		});
 
 		/**
 		 * @openapi
@@ -124,8 +139,8 @@ export class AuthRouter {
 		 *               name:
 		 *                 type: string
 		 *     responses:
-		 *       201:
-		 *         description: Usuario registrado exitosamente, devuelve accessToken y guarda refreshToken en una cookie HttpOnly.
+		 *       202:
+		 *         description: Respuesta genérica (exista o no el correo); se envía un enlace de verificación.
 		 *       403:
 		 *         description: Registro público deshabilitado (ALLOW_PUBLIC_REGISTER=false)
 		 */
@@ -142,6 +157,59 @@ export class AuthRouter {
 			},
 			registroPorIp,
 			this.registerController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/verify-email:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Verificar el correo con el token del enlace enviado al registrarse
+		 *     responses:
+		 *       200:
+		 *         description: Correo verificado
+		 *       400:
+		 *         description: Enlace inválido o caducado
+		 */
+		this.router.post(
+			"/verify-email",
+			enlacesPorIp,
+			this.verificarEmailController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/forgot-password:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Enviar un enlace para restablecer la contraseña
+		 *     description: Responde igual exista o no el correo.
+		 *     responses:
+		 *       200:
+		 *         description: Solicitud recibida
+		 */
+		this.router.post(
+			"/forgot-password",
+			enlacesPorIp,
+			this.solicitarRecuperacionController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/reset-password:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Restablecer la contraseña con el token del enlace (cierra todas las sesiones)
+		 *     responses:
+		 *       200:
+		 *         description: Contraseña actualizada
+		 *       400:
+		 *         description: Enlace inválido o caducado, o contraseña débil
+		 */
+		this.router.post(
+			"/reset-password",
+			enlacesPorIp,
+			this.restablecerPasswordController.run,
 		);
 
 		/**

@@ -191,6 +191,15 @@ function LoginComponent() {
 							</Button>
 						</form>
 
+						<p className="mt-4 text-center text-sm">
+							<Link
+								to="/recuperar-contrasena"
+								className="font-medium text-primary hover:underline"
+							>
+								¿Olvidaste tu contraseña?
+							</Link>
+						</p>
+
 						{ALLOW_PUBLIC_REGISTER && (
 							<div className="mt-6 text-center text-sm">
 								<span className="text-muted-foreground">

@@ -9,7 +9,10 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VerificarCorreoRouteImport } from './routes/verificar-correo'
+import { Route as RestablecerContrasenaRouteImport } from './routes/restablecer-contrasena'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as RecuperarContrasenaRouteImport } from './routes/recuperar-contrasena'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
@@ -37,9 +40,24 @@ import { Route as DashboardTerrenosIdRouteImport } from './routes/dashboard.terr
 import { Route as DashboardPropietariosIdRouteImport } from './routes/dashboard.propietarios.$id'
 import { Route as DashboardGanadoIdRouteImport } from './routes/dashboard.ganado.$id'
 
+const VerificarCorreoRoute = VerificarCorreoRouteImport.update({
+  id: '/verificar-correo',
+  path: '/verificar-correo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestablecerContrasenaRoute = RestablecerContrasenaRouteImport.update({
+  id: '/restablecer-contrasena',
+  path: '/restablecer-contrasena',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarContrasenaRoute = RecuperarContrasenaRouteImport.update({
+  id: '/recuperar-contrasena',
+  path: '/recuperar-contrasena',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -184,7 +202,10 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
+  '/recuperar-contrasena': typeof RecuperarContrasenaRoute
   '/register': typeof RegisterRoute
+  '/restablecer-contrasena': typeof RestablecerContrasenaRoute
+  '/verificar-correo': typeof VerificarCorreoRoute
   '/dashboard/perfil': typeof DashboardPerfilRoute
   '/dashboard/reproduccion': typeof DashboardReproduccionRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -212,7 +233,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/recuperar-contrasena': typeof RecuperarContrasenaRoute
   '/register': typeof RegisterRoute
+  '/restablecer-contrasena': typeof RestablecerContrasenaRoute
+  '/verificar-correo': typeof VerificarCorreoRoute
   '/dashboard/perfil': typeof DashboardPerfilRoute
   '/dashboard/reproduccion': typeof DashboardReproduccionRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -242,7 +266,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
+  '/recuperar-contrasena': typeof RecuperarContrasenaRoute
   '/register': typeof RegisterRoute
+  '/restablecer-contrasena': typeof RestablecerContrasenaRoute
+  '/verificar-correo': typeof VerificarCorreoRoute
   '/dashboard/perfil': typeof DashboardPerfilRoute
   '/dashboard/reproduccion': typeof DashboardReproduccionRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -273,7 +300,10 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/login'
+    | '/recuperar-contrasena'
     | '/register'
+    | '/restablecer-contrasena'
+    | '/verificar-correo'
     | '/dashboard/perfil'
     | '/dashboard/reproduccion'
     | '/dashboard/'
@@ -301,7 +331,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/recuperar-contrasena'
     | '/register'
+    | '/restablecer-contrasena'
+    | '/verificar-correo'
     | '/dashboard/perfil'
     | '/dashboard/reproduccion'
     | '/dashboard'
@@ -330,7 +363,10 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/login'
+    | '/recuperar-contrasena'
     | '/register'
+    | '/restablecer-contrasena'
+    | '/verificar-correo'
     | '/dashboard/perfil'
     | '/dashboard/reproduccion'
     | '/dashboard/'
@@ -360,16 +396,40 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   LoginRoute: typeof LoginRoute
+  RecuperarContrasenaRoute: typeof RecuperarContrasenaRoute
   RegisterRoute: typeof RegisterRoute
+  RestablecerContrasenaRoute: typeof RestablecerContrasenaRoute
+  VerificarCorreoRoute: typeof VerificarCorreoRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/verificar-correo': {
+      id: '/verificar-correo'
+      path: '/verificar-correo'
+      fullPath: '/verificar-correo'
+      preLoaderRoute: typeof VerificarCorreoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restablecer-contrasena': {
+      id: '/restablecer-contrasena'
+      path: '/restablecer-contrasena'
+      fullPath: '/restablecer-contrasena'
+      preLoaderRoute: typeof RestablecerContrasenaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar-contrasena': {
+      id: '/recuperar-contrasena'
+      path: '/recuperar-contrasena'
+      fullPath: '/recuperar-contrasena'
+      preLoaderRoute: typeof RecuperarContrasenaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -619,7 +679,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
+  RecuperarContrasenaRoute: RecuperarContrasenaRoute,
   RegisterRoute: RegisterRoute,
+  RestablecerContrasenaRoute: RestablecerContrasenaRoute,
+  VerificarCorreoRoute: VerificarCorreoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

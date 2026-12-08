@@ -1,45 +1,44 @@
 import { injectable, inject } from "tsyringe";
 import type { RegisterDto } from "../dtos/RegisterDto";
-import { BaseError } from "@/core/shared/domain/error/BaseError";
 import type { UserRepository } from "@/core/user/domain/repository/UserRepository";
 import type { PasswordHasher } from "@/core/user/domain/service/PasswordHasher";
 import { User } from "@/core/user/domain/User";
-import type { IssueSessionService } from "../services/IssueSessionService";
-import type { UserDto } from "@/core/user/application/dtos/UserDto";
-import { UserMapper } from "@/core/user/application/mappers/UserMapper";
+import type { TokenEmailRepository } from "../../domain/repository/TokenEmailRepository";
+import type { EnlacesCorreoService } from "../services/EnlacesCorreoService";
 
+/**
+ * Registro público. La respuesta es la misma exista o no el correo (no se revela quién
+ * tiene cuenta): siempre se envía un correo y la cuenta nueva queda sin verificar.
+ */
 @injectable()
 export class RegisterUseCase {
 	constructor(
 		@inject("UserRepository") private readonly userRepository: UserRepository,
 		@inject("PasswordHasher") private readonly passwordHasher: PasswordHasher,
-		@inject("IssueSessionService")
-		private readonly issueSession: IssueSessionService,
+		@inject("TokenEmailRepository")
+		private readonly tokens: TokenEmailRepository,
+		@inject("EnlacesCorreoService")
+		private readonly enlaces: EnlacesCorreoService,
 	) {}
 
-	async run(
-		dto: RegisterDto,
-	): Promise<{ accessToken: string; refreshToken: string; user: UserDto }> {
-		const existingUser = await this.userRepository.findByEmail(dto.email);
+	async run(dto: RegisterDto): Promise<void> {
+		const existente = await this.userRepository.findByEmail(dto.email);
+		// Se calcula siempre para que el tiempo de respuesta no delate si el correo existe
+		const passwordHash = await this.passwordHasher.hash(dto.password);
 
-		if (existingUser) {
-			throw new BaseError(
-				"El usuario con este correo electrónico ya existe",
-				400,
-			);
+		if (existente) {
+			if (await this.tokens.estaVerificado(existente.getId())) {
+				await this.enlaces.enviarAvisoCuentaExistente(existente);
+			} else {
+				await this.enlaces.enviarVerificacion(existente);
+			}
+			return;
 		}
 
-		const passwordHash = await this.passwordHasher.hash(dto.password);
-		// Role comes as 'USER' by default in user create
-		const user = User.create(dto.name, dto.email, passwordHash, "USER");
-
-		const createdUser = await this.userRepository.create(user);
-
-		const session = await this.issueSession.emitir(createdUser);
-
-		return {
-			...session,
-			user: UserMapper.toDto(createdUser),
-		};
+		const user = await this.userRepository.create(
+			User.create(dto.name, dto.email, passwordHash, "USER"),
+		);
+		await this.tokens.marcarVerificado(user.getId(), false);
+		await this.enlaces.enviarVerificacion(user);
 	}
 }

@@ -67,6 +67,20 @@ export const EnvSchema = z
 			.enum(["true", "false"])
 			.default("false")
 			.transform((value) => value === "true"),
+		// URL pública de la web, para los enlaces de los correos
+		APP_URL: z
+			.string()
+			.url("APP_URL debe ser una URL valida")
+			.default("http://localhost:5173"),
+		// Correo saliente; sin SMTP_HOST los correos solo se escriben en el log
+		SMTP_HOST: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().optional(),
+		),
+		SMTP_PORT: z.coerce.number().int().positive().default(587),
+		SMTP_USER: z.string().optional(),
+		SMTP_PASS: z.string().optional(),
+		SMTP_FROM: z.string().default("Sistema Ganadero <no-reply@localhost>"),
 		// Sentry o GlitchTip; sin él, no se envían errores.
 		SENTRY_DSN: z.preprocess(
 			(v) => (v === "" ? undefined : v),
@@ -141,6 +155,12 @@ const envPrev = {
 	S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
 	S3_PUBLIC_URL: process.env.S3_PUBLIC_URL,
 	SENTRY_DSN: process.env.SENTRY_DSN || undefined,
+	APP_URL: process.env.APP_URL || undefined,
+	SMTP_HOST: process.env.SMTP_HOST,
+	SMTP_PORT: process.env.SMTP_PORT || undefined,
+	SMTP_USER: process.env.SMTP_USER || undefined,
+	SMTP_PASS: process.env.SMTP_PASS || undefined,
+	SMTP_FROM: process.env.SMTP_FROM || undefined,
 };
 
 export const env = EnvSchema.parse(envPrev);

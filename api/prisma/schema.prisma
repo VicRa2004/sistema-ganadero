@@ -19,6 +19,8 @@ model User {
   isActive  Boolean   @default(true) @map("estatus")
   intentosFallidos Int       @default(0) @map("usr_intentos_fallidos")
   bloqueadoHasta   DateTime? @map("usr_bloqueado_hasta")
+  // Solo el registro público crea usuarios sin verificar; los que crea un admin ya lo están
+  emailVerificado  Boolean   @default(true) @map("usr_email_verificado")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt @map("updated_at")
 
@@ -26,6 +28,7 @@ model User {
   roles             UserRole[]
   directPermissions UserPermission[]
   refreshTokens     RefreshToken[]
+  tokensEmail       TokenEmail[]
   terrenos          Terreno[]
   veterinarios      Veterinario[]
   insumos           Insumo[]
@@ -124,6 +127,27 @@ model UserPermission {
 
 /// Token de refresco para la rotación segura de sesiones.
 /// Se almacena un hash del token, nunca el token en claro.
+enum TipoTokenEmail {
+  VERIFICACION
+  RECUPERACION
+}
+
+/// Enlaces de un solo uso enviados por correo (se guarda solo el hash SHA-256)
+model TokenEmail {
+  id        Int            @id @default(autoincrement()) @map("tke_id")
+  tokenHash String         @unique @map("tke_token_hash") @db.VarChar(64)
+  tipo      TipoTokenEmail @map("tke_tipo")
+  userId    Int            @map("tke_fkuser")
+  expiraEn  DateTime       @map("tke_expira_en")
+  usadoEn   DateTime?      @map("tke_usado_en")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tipo])
+  @@map("token_email")
+}
+
 model RefreshToken {
   id        Int      @id @default(autoincrement()) @map("rft_id")
   tokenHash String   @unique @map("rft_token_hash") @db.VarChar(512)

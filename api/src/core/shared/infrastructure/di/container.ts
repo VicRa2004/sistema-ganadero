@@ -82,6 +82,15 @@ import { ListarPapeleraController } from "@/core/papelera/infrastructure/http/co
 import { RestaurarElementoController } from "@/core/papelera/infrastructure/http/controllers/RestaurarElementoController";
 import { EliminarDefinitivoController } from "@/core/papelera/infrastructure/http/controllers/EliminarDefinitivoController";
 import { PrismaLoginAttemptRepository } from "@/modules/auth/infrastructure/repository/PrismaLoginAttemptRepository";
+import { PrismaTokenEmailRepository } from "@/modules/auth/infrastructure/repository/PrismaTokenEmailRepository";
+import { SmtpEmailService } from "@/core/shared/infrastructure/email/SmtpEmailService";
+import { EnlacesCorreoService } from "@/modules/auth/application/services/EnlacesCorreoService";
+import { VerificarEmailUseCase } from "@/modules/auth/application/useCases/VerificarEmailUseCase";
+import { SolicitarRecuperacionUseCase } from "@/modules/auth/application/useCases/SolicitarRecuperacionUseCase";
+import { RestablecerPasswordUseCase } from "@/modules/auth/application/useCases/RestablecerPasswordUseCase";
+import { VerificarEmailController } from "@/modules/auth/infrastructure/http/controllers/VerificarEmailController";
+import { SolicitarRecuperacionController } from "@/modules/auth/infrastructure/http/controllers/SolicitarRecuperacionController";
+import { RestablecerPasswordController } from "@/modules/auth/infrastructure/http/controllers/RestablecerPasswordController";
 
 // Propietario
 import { PrismaPropietarioRepository } from "@/modules/propietario/infrastructure/repository/PrismaPropietarioRepository";
@@ -379,6 +388,29 @@ container.register("EliminarDefinitivoController", {
 
 container.register("LoginAttemptRepository", {
 	useClass: PrismaLoginAttemptRepository,
+});
+container.register("TokenEmailRepository", {
+	useClass: PrismaTokenEmailRepository,
+});
+container.registerSingleton("EmailService", SmtpEmailService);
+container.register("EnlacesCorreoService", { useClass: EnlacesCorreoService });
+container.register("VerificarEmailUseCase", {
+	useClass: VerificarEmailUseCase,
+});
+container.register("SolicitarRecuperacionUseCase", {
+	useClass: SolicitarRecuperacionUseCase,
+});
+container.register("RestablecerPasswordUseCase", {
+	useClass: RestablecerPasswordUseCase,
+});
+container.register("VerificarEmailController", {
+	useClass: VerificarEmailController,
+});
+container.register("SolicitarRecuperacionController", {
+	useClass: SolicitarRecuperacionController,
+});
+container.register("RestablecerPasswordController", {
+	useClass: RestablecerPasswordController,
 });
 container.register("RefreshTokenRepository", {
 	useClass: PrismaRefreshTokenRepository,

@@ -31,7 +31,7 @@ export const Route = createFileRoute("/register")({
 
 function RegisterComponent() {
 	const [showPassword, setShowPassword] = useState(false);
-	const { mutate: register, isPending } = useRegister();
+	const { mutate: register, isPending, data: registrado } = useRegister();
 
 	const form = useForm({
 		defaultValues: {
@@ -65,185 +65,195 @@ function RegisterComponent() {
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<form
-							noValidate
-							onSubmit={(e) => handleFormSubmitWithFocus(e, form.handleSubmit)}
-							className="space-y-5"
-						>
-							<form.Subscribe
-								selector={(s) =>
-									Object.values(s.fieldMeta).filter(
-										(m) => m?.isTouched && (m.errors?.length ?? 0) > 0,
-									).length
+						{registrado ? (
+							<p role="status" className="text-center text-sm">
+								{registrado.message}
+							</p>
+						) : (
+							<form
+								noValidate
+								onSubmit={(e) =>
+									handleFormSubmitWithFocus(e, form.handleSubmit)
 								}
+								className="space-y-5"
 							>
-								{(errorCount) => <FormErrorAnnouncer errorCount={errorCount} />}
-							</form.Subscribe>
+								<form.Subscribe
+									selector={(s) =>
+										Object.values(s.fieldMeta).filter(
+											(m) => m?.isTouched && (m.errors?.length ?? 0) > 0,
+										).length
+									}
+								>
+									{(errorCount) => (
+										<FormErrorAnnouncer errorCount={errorCount} />
+									)}
+								</form.Subscribe>
 
-							<form.Field name="name">
-								{(field) => {
-									const msgs = field.state.meta.isTouched
-										? extractErrorMessages(field.state.meta.errors)
-										: [];
-									const invalid = msgs.length > 0;
-									return (
-										<div className="space-y-2">
-											<Label htmlFor={field.name}>Nombre Completo</Label>
-											<div className="relative">
-												<User className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-												<Input
-													id={field.name}
-													name={field.name}
-													type="text"
-													autoComplete="name"
-													aria-invalid={invalid ? "true" : "false"}
-													aria-describedby={
-														invalid ? `${field.name}-error` : undefined
-													}
-													placeholder="Juan Pérez"
-													value={field.state.value}
-													onBlur={field.handleBlur}
-													onChange={(e) => field.handleChange(e.target.value)}
-													className="pl-10 h-11"
-													disabled={isPending}
-												/>
+								<form.Field name="name">
+									{(field) => {
+										const msgs = field.state.meta.isTouched
+											? extractErrorMessages(field.state.meta.errors)
+											: [];
+										const invalid = msgs.length > 0;
+										return (
+											<div className="space-y-2">
+												<Label htmlFor={field.name}>Nombre Completo</Label>
+												<div className="relative">
+													<User className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+													<Input
+														id={field.name}
+														name={field.name}
+														type="text"
+														autoComplete="name"
+														aria-invalid={invalid ? "true" : "false"}
+														aria-describedby={
+															invalid ? `${field.name}-error` : undefined
+														}
+														placeholder="Juan Pérez"
+														value={field.state.value}
+														onBlur={field.handleBlur}
+														onChange={(e) => field.handleChange(e.target.value)}
+														className="pl-10 h-11"
+														disabled={isPending}
+													/>
+												</div>
+												{invalid && (
+													<p
+														id={`${field.name}-error`}
+														className="text-xs text-destructive text-left font-medium"
+													>
+														{msgs.join(", ")}
+													</p>
+												)}
 											</div>
-											{invalid && (
-												<p
-													id={`${field.name}-error`}
-													className="text-xs text-destructive text-left font-medium"
-												>
-													{msgs.join(", ")}
-												</p>
-											)}
-										</div>
-									);
-								}}
-							</form.Field>
+										);
+									}}
+								</form.Field>
 
-							<form.Field name="email">
-								{(field) => {
-									const msgs = field.state.meta.isTouched
-										? extractErrorMessages(field.state.meta.errors)
-										: [];
-									const invalid = msgs.length > 0;
-									return (
-										<div className="space-y-2">
-											<Label htmlFor={field.name}>Correo Electrónico</Label>
-											<div className="relative">
-												<Mail className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-												<Input
-													id={field.name}
-													name={field.name}
-													type="email"
-													autoComplete="email"
-													aria-invalid={invalid ? "true" : "false"}
-													aria-describedby={
-														invalid ? `${field.name}-error` : undefined
-													}
-													placeholder="correo@ejemplo.com"
-													value={field.state.value}
-													onBlur={field.handleBlur}
-													onChange={(e) => field.handleChange(e.target.value)}
-													className="pl-10 h-11"
-													disabled={isPending}
-												/>
+								<form.Field name="email">
+									{(field) => {
+										const msgs = field.state.meta.isTouched
+											? extractErrorMessages(field.state.meta.errors)
+											: [];
+										const invalid = msgs.length > 0;
+										return (
+											<div className="space-y-2">
+												<Label htmlFor={field.name}>Correo Electrónico</Label>
+												<div className="relative">
+													<Mail className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+													<Input
+														id={field.name}
+														name={field.name}
+														type="email"
+														autoComplete="email"
+														aria-invalid={invalid ? "true" : "false"}
+														aria-describedby={
+															invalid ? `${field.name}-error` : undefined
+														}
+														placeholder="correo@ejemplo.com"
+														value={field.state.value}
+														onBlur={field.handleBlur}
+														onChange={(e) => field.handleChange(e.target.value)}
+														className="pl-10 h-11"
+														disabled={isPending}
+													/>
+												</div>
+												{invalid && (
+													<p
+														id={`${field.name}-error`}
+														className="text-xs text-destructive text-left font-medium"
+													>
+														{msgs.join(", ")}
+													</p>
+												)}
 											</div>
-											{invalid && (
-												<p
-													id={`${field.name}-error`}
-													className="text-xs text-destructive text-left font-medium"
-												>
-													{msgs.join(", ")}
-												</p>
-											)}
-										</div>
-									);
-								}}
-							</form.Field>
+										);
+									}}
+								</form.Field>
 
-							<form.Field name="password">
-								{(field) => {
-									const msgs = field.state.meta.isTouched
-										? extractErrorMessages(field.state.meta.errors)
-										: [];
-									const invalid = msgs.length > 0;
-									return (
-										<div className="space-y-2">
-											<Label htmlFor={field.name}>Contraseña</Label>
-											<div className="relative">
-												<Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-												<Input
-													id={field.name}
-													name={field.name}
-													type={showPassword ? "text" : "password"}
-													autoComplete="new-password"
-													aria-invalid={invalid ? "true" : "false"}
-													aria-describedby={
-														invalid
-															? `${field.name}-hint ${field.name}-error`
-															: `${field.name}-hint`
-													}
-													placeholder="Ej: ContrasenaSegura2026!"
-													value={field.state.value}
-													onBlur={field.handleBlur}
-													onChange={(e) => field.handleChange(e.target.value)}
-													className="pl-10 pr-10 h-11"
-													disabled={isPending}
-												/>
-												<button
-													type="button"
-													aria-label={
-														showPassword
-															? "Ocultar contraseña"
-															: "Mostrar contraseña"
-													}
-													aria-pressed={showPassword}
-													onClick={() => setShowPassword(!showPassword)}
-													className="absolute right-3 top-3.5 h-5 w-5 text-muted-foreground hover:text-foreground cursor-pointer"
+								<form.Field name="password">
+									{(field) => {
+										const msgs = field.state.meta.isTouched
+											? extractErrorMessages(field.state.meta.errors)
+											: [];
+										const invalid = msgs.length > 0;
+										return (
+											<div className="space-y-2">
+												<Label htmlFor={field.name}>Contraseña</Label>
+												<div className="relative">
+													<Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+													<Input
+														id={field.name}
+														name={field.name}
+														type={showPassword ? "text" : "password"}
+														autoComplete="new-password"
+														aria-invalid={invalid ? "true" : "false"}
+														aria-describedby={
+															invalid
+																? `${field.name}-hint ${field.name}-error`
+																: `${field.name}-hint`
+														}
+														placeholder="Ej: ContrasenaSegura2026!"
+														value={field.state.value}
+														onBlur={field.handleBlur}
+														onChange={(e) => field.handleChange(e.target.value)}
+														className="pl-10 pr-10 h-11"
+														disabled={isPending}
+													/>
+													<button
+														type="button"
+														aria-label={
+															showPassword
+																? "Ocultar contraseña"
+																: "Mostrar contraseña"
+														}
+														aria-pressed={showPassword}
+														onClick={() => setShowPassword(!showPassword)}
+														className="absolute right-3 top-3.5 h-5 w-5 text-muted-foreground hover:text-foreground cursor-pointer"
+													>
+														{showPassword ? (
+															<EyeOff className="h-4 w-4" />
+														) : (
+															<Eye className="h-4 w-4" />
+														)}
+													</button>
+												</div>
+												<p
+													id={`${field.name}-hint`}
+													className="text-[11px] text-muted-foreground text-left leading-normal"
 												>
-													{showPassword ? (
-														<EyeOff className="h-4 w-4" />
-													) : (
-														<Eye className="h-4 w-4" />
-													)}
-												</button>
+													Mín. 12 caracteres, con mayúscula, minúscula, número y
+													carácter especial.
+												</p>
+												{invalid && (
+													<p
+														id={`${field.name}-error`}
+														className="text-xs text-destructive text-left font-medium"
+													>
+														{msgs.join(", ")}
+													</p>
+												)}
 											</div>
-											<p
-												id={`${field.name}-hint`}
-												className="text-[11px] text-muted-foreground text-left leading-normal"
-											>
-												Mín. 12 caracteres, con mayúscula, minúscula, número y
-												carácter especial.
-											</p>
-											{invalid && (
-												<p
-													id={`${field.name}-error`}
-													className="text-xs text-destructive text-left font-medium"
-												>
-													{msgs.join(", ")}
-												</p>
-											)}
-										</div>
-									);
-								}}
-							</form.Field>
+										);
+									}}
+								</form.Field>
 
-							<Button
-								type="submit"
-								className="w-full h-11 text-base font-semibold cursor-pointer shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all flex items-center justify-center mt-2"
-								disabled={isPending}
-							>
-								{isPending ? (
-									<>
-										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-										Creando cuenta...
-									</>
-								) : (
-									"Registrarse"
-								)}
-							</Button>
-						</form>
+								<Button
+									type="submit"
+									className="w-full h-11 text-base font-semibold cursor-pointer shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all flex items-center justify-center mt-2"
+									disabled={isPending}
+								>
+									{isPending ? (
+										<>
+											<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+											Creando cuenta...
+										</>
+									) : (
+										"Registrarse"
+									)}
+								</Button>
+							</form>
+						)}
 
 						<div className="mt-6 text-center text-sm">
 							<span className="text-muted-foreground">

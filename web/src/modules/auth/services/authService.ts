@@ -7,9 +7,36 @@ export const authService = {
 		return data;
 	},
 
-	async register(userData: Record<string, string>): Promise<AuthResponse> {
-		const { data } = await api.post<AuthResponse>("/auth/register", userData);
+	/** Responde lo mismo exista o no el correo; la cuenta se activa al verificarlo. */
+	async register(
+		userData: Record<string, string>,
+	): Promise<{ message: string }> {
+		const { data } = await api.post<{ message: string }>(
+			"/auth/register",
+			userData,
+		);
 		return data;
+	},
+
+	async verificarEmail(token: string): Promise<void> {
+		await api.post("/auth/verify-email", { token });
+	},
+
+	async solicitarRecuperacion(email: string): Promise<{ message: string }> {
+		const { data } = await api.post<{ message: string }>(
+			"/auth/forgot-password",
+			{
+				email,
+			},
+		);
+		return data;
+	},
+
+	async restablecerPassword(input: {
+		token: string;
+		password: string;
+	}): Promise<void> {
+		await api.post("/auth/reset-password", input);
 	},
 
 	async logout(): Promise<void> {

@@ -12,6 +12,9 @@ export function useRegistrarTerreno() {
 			terrenoService.registrar(input),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: queryKeys.terrenos.lists() });
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.terrenos.rotacion(),
+			});
 		},
 	});
 }

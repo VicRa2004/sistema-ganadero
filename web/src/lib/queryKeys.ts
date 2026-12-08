@@ -41,6 +41,7 @@ export const queryKeys = {
 			["terrenos", "list", page, limit] as const,
 		detail: (id: number) => ["terrenos", "detail", id] as const,
 		capacidad: (id: number) => ["terrenos", "detail", id, "capacidad"] as const,
+		rotacion: () => ["terrenos", "rotacion"] as const,
 	},
 	propietarios: {
 		all: ["propietarios"] as const,

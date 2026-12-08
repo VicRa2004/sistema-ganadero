@@ -4,6 +4,7 @@ import type { AuthMiddleware } from "@/modules/auth/infrastructure/http/middlewa
 import type { RequirePermissionMiddleware } from "@/modules/authorization/infrastructure/http/middlewares/RequirePermissionMiddleware";
 import type { ActualizarTerrenoController } from "../controllers/ActualizarTerrenoController";
 import type { EliminarTerrenoController } from "../controllers/EliminarTerrenoController";
+import type { ListarRotacionTerrenosController } from "../controllers/ListarRotacionTerrenosController";
 import type { ListarTerrenosController } from "../controllers/ListarTerrenosController";
 import type { ObtenerCapacidadTerrenoController } from "../controllers/ObtenerCapacidadTerrenoController";
 import type { ObtenerDetalleTerrenoController } from "../controllers/ObtenerDetalleTerrenoController";
@@ -30,6 +31,8 @@ export class TerrenoRouter {
 		private readonly actualizarController: ActualizarTerrenoController,
 		@inject("EliminarTerrenoController")
 		private readonly eliminarController: EliminarTerrenoController,
+		@inject("ListarRotacionTerrenosController")
+		private readonly rotacionController: ListarRotacionTerrenosController,
 	) {
 		this.router = new Hono();
 		this.initRoutes();
@@ -44,6 +47,12 @@ export class TerrenoRouter {
 			"/",
 			this.requirePermissionMiddleware.handle("terreno", "read"),
 			this.listarController.run.bind(this.listarController),
+		);
+
+		this.router.get(
+			"/rotacion",
+			this.requirePermissionMiddleware.handle("terreno", "read"),
+			this.rotacionController.run.bind(this.rotacionController),
 		);
 
 		this.router.get(

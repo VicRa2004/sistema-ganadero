@@ -13,6 +13,9 @@ export function useActualizarTerreno(id: number) {
 		onSuccess: (_data) => {
 			queryClient.invalidateQueries({ queryKey: queryKeys.terrenos.lists() });
 			queryClient.invalidateQueries({
+				queryKey: queryKeys.terrenos.rotacion(),
+			});
+			queryClient.invalidateQueries({
 				queryKey: queryKeys.terrenos.detail(id),
 			});
 			queryClient.invalidateQueries({

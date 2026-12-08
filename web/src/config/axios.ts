@@ -1,4 +1,5 @@
 import axios from "axios";
+import { encolar } from "@/config/colaOffline";
 import { reportarErrorApi } from "@/config/monitoreo";
 import { useAuthStore } from "@/modules/auth/store/authStore";
 
@@ -50,8 +51,18 @@ const processQueue = (error: unknown, token: string | null = null) => {
 api.interceptors.response.use(
 	(response) => response,
 	async (error) => {
-		reportarErrorApi(error);
 		const originalRequest = error.config;
+		// Sin red: las escrituras de campo se guardan y se dan por aceptadas
+		if (!error.response && originalRequest && encolar(originalRequest)) {
+			return {
+				data: null,
+				status: 202,
+				statusText: "Encolado",
+				headers: {},
+				config: originalRequest,
+			};
+		}
+		reportarErrorApi(error);
 
 		// Si falla con 401 y no se ha reintentado aún, y no es login/registro/refresh
 		if (

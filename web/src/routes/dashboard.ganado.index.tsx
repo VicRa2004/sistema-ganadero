@@ -12,6 +12,8 @@ import { GanadoPesajeDialog } from "@/components/ganado/GanadoPesajeDialog";
 import { GanadoTrasladoDialog } from "@/components/ganado/GanadoTrasladoDialog";
 import { EliminarGanadoDialog } from "@/components/ganado/EliminarGanadoDialog";
 import { GanadoBajaDialog } from "@/components/ganado/GanadoBajaDialog";
+import { EscanerGanado } from "@/components/ganado/EscanerGanado";
+import { imprimirEtiquetas } from "@/lib/etiquetasQr";
 import { ImportarGanadoDialog } from "@/components/ganado/ImportarGanadoDialog";
 import { ganadoService } from "@/modules/ganado/services/ganadoService";
 import { ListaEstado } from "@/components/ListaEstado";
@@ -28,7 +30,9 @@ import {
 	Filter,
 	Upload,
 	Download,
+	QrCode,
 } from "lucide-react";
+import { toast } from "sonner";
 import type { GanadoDto } from "@/modules/ganado/types";
 
 export const Route = createFileRoute("/dashboard/ganado/")({
@@ -182,6 +186,21 @@ function GanadosComponent() {
 						<Download className="size-4" />
 						Exportar CSV
 					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						disabled={!paginado?.data.length}
+						onClick={() =>
+							imprimirEtiquetas(paginado?.data ?? []).catch((e: Error) =>
+								toast.error(e.message),
+							)
+						}
+						className="gap-1.5 cursor-pointer"
+					>
+						<QrCode className="size-4" />
+						Etiquetas QR
+					</Button>
 					{canCreate && (
 						<>
 							<Button
@@ -204,6 +223,10 @@ function GanadosComponent() {
 						</>
 					)}
 				</div>
+			</section>
+
+			<section className="p-4 rounded-xl border border-border bg-card/40">
+				<EscanerGanado />
 			</section>
 
 			{/* Panel de Filtros */}

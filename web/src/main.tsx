@@ -4,6 +4,8 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { api } from "@/config/axios";
+import { sincronizarCola } from "@/config/colaOffline";
 import { queryClient } from "@/config/query";
 import { iniciarMonitoreo } from "@/config/monitoreo";
 import { NotFound, RouteError } from "@/components/RouteError";
@@ -36,12 +38,23 @@ const router = createRouter({
 	},
 });
 
+// Debe coincidir con public/sw.js
+const CACHE_API = "ganadero-api";
+
 // Al perder el access token (refresh fallido, logout) se va a /login sin recargar la página
 useAuthStore.subscribe((state, prev) => {
 	if (prev.accessToken && !state.accessToken) {
 		router.navigate({ to: "/login" });
+		// La caché de lectura offline guarda datos del usuario: no se deja en el dispositivo
+		if (!state.user) window.caches?.delete(CACHE_API);
 	}
+	if (!prev.accessToken && state.accessToken) sincronizarCola(api);
 });
+
+window.addEventListener("online", () => sincronizarCola(api));
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+	navigator.serviceWorker.register("/sw.js");
+}
 
 declare module "@tanstack/react-router" {
 	interface Register {

@@ -35,6 +35,7 @@ export class RegistrarTerrenoUseCase {
 			dto.capacidadMaxima,
 			imagenTerrenoPath,
 			dto.usuarioId,
+			dto.poligono ?? null,
 		);
 
 		const saved = await this.terrenoRepository.save(terreno);

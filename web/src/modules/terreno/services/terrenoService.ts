@@ -2,6 +2,7 @@ import { api } from "@/config/axios";
 import type {
 	ActualizarTerrenoInput,
 	PaginatedResponse,
+	RotacionTerrenoDto,
 	TerrenoCapacidadDto,
 	TerrenoDto,
 	RegistrarTerrenoInput,
@@ -20,6 +21,11 @@ export const terrenoService = {
 		return data;
 	},
 
+	async rotacion(): Promise<RotacionTerrenoDto[]> {
+		const { data } = await api.get<RotacionTerrenoDto[]>("/terrenos/rotacion");
+		return data;
+	},
+
 	async obtenerCapacidad(id: number): Promise<TerrenoCapacidadDto> {
 		const { data } = await api.get<TerrenoCapacidadDto>(
 			`/terrenos/${id}/capacidad`,
@@ -35,6 +41,9 @@ export const terrenoService = {
 		formData.append("capacidadMaxima", input.capacidadMaxima.toString());
 		if (input.imagenTerreno) {
 			formData.append("imagenTerreno", input.imagenTerreno);
+		}
+		if (input.poligono) {
+			formData.append("poligono", JSON.stringify(input.poligono));
 		}
 
 		const { data } = await api.post<TerrenoDto>("/terrenos", formData, {
@@ -61,6 +70,9 @@ export const terrenoService = {
 		}
 		if (input.capacidadMaxima !== undefined) {
 			formData.append("capacidadMaxima", input.capacidadMaxima.toString());
+		}
+		if (input.poligono !== undefined) {
+			formData.append("poligono", JSON.stringify(input.poligono));
 		}
 		if (input.imagenTerreno !== undefined) {
 			if (input.imagenTerreno instanceof File) {

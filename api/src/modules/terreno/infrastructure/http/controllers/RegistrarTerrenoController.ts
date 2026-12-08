@@ -23,6 +23,7 @@ export class RegistrarTerrenoController extends BaseController {
 				ubicacion: body.ubicacion,
 				extensionHectareas: body.extensionHectareas,
 				capacidadMaxima: body.capacidadMaxima,
+				poligono: body.poligono,
 				imagenTerreno:
 					body.imagenTerreno === "" || typeof body.imagenTerreno === "string"
 						? undefined

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Loader2 } from "lucide-react";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -18,10 +18,12 @@ import {
 	getVisibleFieldErrors,
 	handleFormSubmitWithFocus,
 } from "@/lib/formAccessibility";
+import { hectareasDePoligono } from "@/lib/geo";
 import { useActualizarTerreno } from "@/modules/terreno/hooks/useActualizarTerreno";
 import { useRegistrarTerreno } from "@/modules/terreno/hooks/useRegistrarTerreno";
 import { terrenoFormSchema } from "@/modules/terreno/schemas";
-import type { TerrenoDto } from "@/modules/terreno/types";
+import type { Poligono, TerrenoDto } from "@/modules/terreno/types";
+import { PoligonoEditor } from "./PoligonoEditor";
 
 interface TerrenoFormDialogProps {
 	open: boolean;
@@ -37,6 +39,13 @@ export function TerrenoFormDialog({
 	const isEditing = !!terreno;
 	const [imagenTerrenoFile, setImagenTerrenoFile] = useState<File | null>(null);
 	const [eliminarImagenTerreno, setEliminarImagenTerreno] = useState(false);
+	const [poligono, setPoligono] = useState<Poligono | null>(
+		terreno?.poligono ?? null,
+	);
+	// El padre abre el diálogo cambiando `open`/`terreno`, no por handleOpenChange
+	useEffect(() => {
+		if (open) setPoligono(terreno?.poligono ?? null);
+	}, [open, terreno]);
 
 	const baseApiUrl =
 		(import.meta.env.VITE_API_URL as string)?.replace("/api", "") || "";
@@ -78,6 +87,7 @@ export function TerrenoFormDialog({
 				imagenTerreno: eliminarImagenTerreno
 					? null
 					: imagenTerrenoFile || undefined,
+				poligono,
 			};
 
 			if (isEditing) {
@@ -95,7 +105,7 @@ export function TerrenoFormDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto animate-fade-in">
+			<DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto animate-fade-in">
 				<DialogHeader>
 					<DialogTitle className="text-xl font-bold">
 						{isEditing ? "Editar Terreno" : "Registrar Terreno"}
@@ -166,7 +176,7 @@ export function TerrenoFormDialog({
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									errors={getVisibleFieldErrors(field.state.meta)}
-									disabled={isPending}
+									disabled={isPending || !!poligono}
 								/>
 							)}
 						</form.Field>
@@ -188,6 +198,30 @@ export function TerrenoFormDialog({
 								/>
 							)}
 						</form.Field>
+					</div>
+
+					<div className="space-y-1.5 text-left">
+						<Label className="text-sm font-semibold">
+							Contorno en el mapa (Opcional)
+						</Label>
+						<p className="text-xs text-muted-foreground">
+							Con contorno, la extensión se calcula sola.
+						</p>
+						{open && (
+							<PoligonoEditor
+								value={poligono}
+								disabled={isPending}
+								onChange={(p) => {
+									setPoligono(p);
+									if (p) {
+										form.setFieldValue(
+											"extensionHectareas",
+											String(hectareasDePoligono(p)),
+										);
+									}
+								}}
+							/>
+						)}
 					</div>
 
 					<div className="space-y-1.5 text-left">

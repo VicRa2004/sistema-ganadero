@@ -1,6 +1,7 @@
 import { Entity } from "@/core/shared/domain/Entity";
 import { EntityId } from "@/core/shared/domain/EntityId";
 import { ValidationError } from "@/core/shared/domain/error/ValidationError";
+import { hectareasDePoligono, type Poligono } from "./Poligono";
 
 export class Terreno extends Entity {
 	private nombre: string;
@@ -9,6 +10,7 @@ export class Terreno extends Entity {
 	private capacidadMaxima: number;
 	private imagenTerreno: string | null;
 	private usuarioId: number;
+	private poligono: Poligono | null;
 
 	private constructor(
 		id: EntityId,
@@ -18,6 +20,7 @@ export class Terreno extends Entity {
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
 		usuarioId: number,
+		poligono: Poligono | null,
 	) {
 		super(id);
 		this.nombre = nombre;
@@ -26,6 +29,7 @@ export class Terreno extends Entity {
 		this.capacidadMaxima = capacidadMaxima;
 		this.imagenTerreno = imagenTerreno;
 		this.usuarioId = usuarioId;
+		this.poligono = poligono;
 	}
 
 	public static create(
@@ -35,7 +39,9 @@ export class Terreno extends Entity {
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
 		usuarioId: number,
+		poligono: Poligono | null = null,
 	): Terreno {
+		if (poligono) extensionHectareas = hectareasDePoligono(poligono);
 		if (!nombre || nombre.trim() === "") {
 			throw new ValidationError("El nombre del terreno no puede estar vacío");
 		}
@@ -61,6 +67,7 @@ export class Terreno extends Entity {
 			capacidadMaxima,
 			imagenTerreno,
 			usuarioId,
+			poligono,
 		);
 	}
 
@@ -72,6 +79,7 @@ export class Terreno extends Entity {
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
 		usuarioId: number,
+		poligono: Poligono | null = null,
 	): Terreno {
 		return new Terreno(
 			new EntityId(id),
@@ -81,6 +89,7 @@ export class Terreno extends Entity {
 			capacidadMaxima,
 			imagenTerreno,
 			usuarioId,
+			poligono,
 		);
 	}
 
@@ -108,6 +117,10 @@ export class Terreno extends Entity {
 		return this.usuarioId;
 	}
 
+	public getPoligono(): Poligono | null {
+		return this.poligono;
+	}
+
 	public esNuevo(): boolean {
 		return this.id.isNew();
 	}
@@ -118,7 +131,10 @@ export class Terreno extends Entity {
 		extensionHectareas: number,
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
+		poligono: Poligono | null = this.poligono,
 	): void {
+		// Con polígono, la extensión se calcula de él y no de lo que envíe el usuario
+		if (poligono) extensionHectareas = hectareasDePoligono(poligono);
 		if (!nombre || nombre.trim() === "") {
 			throw new ValidationError("El nombre del terreno no puede estar vacío");
 		}
@@ -141,5 +157,6 @@ export class Terreno extends Entity {
 		this.extensionHectareas = extensionHectareas;
 		this.capacidadMaxima = capacidadMaxima;
 		this.imagenTerreno = imagenTerreno;
+		this.poligono = poligono;
 	}
 }

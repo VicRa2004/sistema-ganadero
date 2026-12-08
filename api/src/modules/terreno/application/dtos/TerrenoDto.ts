@@ -1,9 +1,12 @@
+import type { Poligono } from "../../domain/Poligono";
+
 export interface RegistrarTerrenoInputDto {
 	nombre: string;
 	ubicacion: string;
 	extensionHectareas: number;
 	capacidadMaxima: number;
 	imagenTerreno?: File | null;
+	poligono?: Poligono | null;
 	usuarioId: number;
 }
 
@@ -13,6 +16,7 @@ export interface ActualizarTerrenoInputDto {
 	extensionHectareas?: number;
 	capacidadMaxima?: number;
 	imagenTerreno?: File | string | null;
+	poligono?: Poligono | null;
 	usuarioId?: number;
 }
 
@@ -23,6 +27,7 @@ export interface TerrenoOutputDto {
 	extensionHectareas: number;
 	capacidadMaxima: number;
 	imagenTerreno: string | null;
+	poligono: Poligono | null;
 	usuarioId: number;
 }
 

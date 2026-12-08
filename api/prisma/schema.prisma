@@ -256,6 +256,7 @@ model Terreno {
   extensionHectareas Float     @map("terr_extension")
   capacidadMaxima    Int       @map("terr_capacidad_max")
   imagenTerreno      String?   @map("terr_imagen") @db.VarChar(255)
+  poligono           Json?     @map("terr_poligono") // GeoJSON Polygon [lng, lat]
   usuarioId          Int       @map("terr_fkusuario")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")

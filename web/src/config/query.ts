@@ -20,7 +20,11 @@ export const queryClient = new QueryClient({
 		},
 	}),
 	defaultOptions: {
+		// Sin red las mutaciones se intentan igual (la cola offline guarda las de campo)
+		// y las consultas leen la caché del service worker
+		mutations: { networkMode: "always" },
 		queries: {
+			networkMode: "offlineFirst",
 			refetchOnWindowFocus: false, // Evita re-ejecutar queries al cambiar de pestaña
 			retry: 1, // Reintentar fallos solo 1 vez
 			staleTime: 1000 * 60 * 5, // Considerar los datos frescos por 5 minutos

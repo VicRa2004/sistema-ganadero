@@ -4,6 +4,7 @@ import { requireAuthAndPermission } from "@/modules/auth/guards/permissionGuard"
 import { usePermissions } from "@/modules/auth/hooks/usePermissions";
 import { useListarTerrenos } from "@/modules/terreno/hooks/useListarTerrenos";
 import { TerrenosTable } from "@/components/terreno/TerrenosTable";
+import { MapaRotacionTerrenos } from "@/components/terreno/MapaRotacionTerrenos";
 import { TerrenoFormDialog } from "@/components/terreno/TerrenoFormDialog";
 import { EliminarTerrenoDialog } from "@/components/terreno/EliminarTerrenoDialog";
 import { ListaEstado } from "@/components/ListaEstado";
@@ -83,6 +84,8 @@ function TerrenosComponent() {
 					</Button>
 				)}
 			</section>
+
+			<MapaRotacionTerrenos />
 
 			{/* Contenido principal */}
 			<section>

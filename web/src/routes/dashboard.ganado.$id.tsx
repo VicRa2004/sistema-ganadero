@@ -42,7 +42,10 @@ import {
 	AlertTriangle,
 	FileText,
 	ShieldAlert,
+	QrCode,
 } from "lucide-react";
+import { toast } from "sonner";
+import { imprimirEtiquetas } from "@/lib/etiquetasQr";
 import type { GanadoDto } from "@/modules/ganado/types";
 
 export const Route = createFileRoute("/dashboard/ganado/$id")({
@@ -185,6 +188,19 @@ function DetalleGanadoComponent() {
 					>
 						<FileText className="size-4" />
 						Historial PDF
+					</Button>
+					<Button
+						onClick={() =>
+							imprimirEtiquetas([ganado]).catch((e: Error) =>
+								toast.error(e.message),
+							)
+						}
+						variant="outline"
+						size="sm"
+						className="gap-2 cursor-pointer text-xs sm:text-sm"
+					>
+						<QrCode className="size-4" />
+						Etiqueta QR
 					</Button>
 					{canUpdate && estaActivo && (
 						<>

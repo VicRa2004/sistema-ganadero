@@ -10,6 +10,9 @@ export function useEliminarTerreno() {
 		mutationFn: (id: number) => terrenoService.eliminar(id),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: queryKeys.terrenos.lists() });
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.terrenos.rotacion(),
+			});
 		},
 	});
 }

@@ -91,6 +91,21 @@ export const ganadoService = {
 		return data;
 	},
 
+	/** Ganado con ese arete exacto (sin distinguir mayúsculas), incluidos los dados de baja. */
+	async buscarPorIdentificador(codigo: string): Promise<GanadoDto> {
+		const { data } = await ganadoService.listar({
+			page: 1,
+			limit: 50,
+			identificador: codigo,
+			soloActivos: false,
+		});
+		const ganado = data.find(
+			(g) => g.identificador.toLowerCase() === codigo.toLowerCase(),
+		);
+		if (!ganado) throw new Error(`No hay ganado con el arete «${codigo}».`);
+		return ganado;
+	},
+
 	async listarTraslados(id: number): Promise<TrasladoDto[]> {
 		const { data } = await api.get<TrasladoDto[]>(`/ganado/${id}/traslados`);
 		return data;

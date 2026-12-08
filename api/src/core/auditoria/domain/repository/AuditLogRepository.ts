@@ -25,7 +25,20 @@ export interface AuditLogFilters {
 	hasta?: Date;
 }
 
+export interface UsoUsuario {
+	usuario: { id: number; nombre: string; email: string; activo: boolean };
+	/** Escrituras registradas desde `desde` */
+	acciones: number;
+	/** Módulos con más escrituras desde `desde`, de mayor a menor */
+	modulos: Array<{ modulo: string; total: number }>;
+	/** Última escritura registrada (sin límite de fecha) */
+	ultimaActividad: Date | null;
+	/** Último inicio o renovación de sesión */
+	ultimoAcceso: Date | null;
+}
+
 export interface AuditLogRepository {
 	registrar(entrada: NuevoAuditLog): Promise<void>;
 	listar(filters: AuditLogFilters): Promise<Pagination<AuditLogRegistro>>;
+	usoPorUsuario(desde: Date): Promise<UsoUsuario[]>;
 }

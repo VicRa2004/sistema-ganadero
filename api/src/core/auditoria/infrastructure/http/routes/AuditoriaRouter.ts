@@ -3,6 +3,7 @@ import { inject, injectable } from "tsyringe";
 import type { AuthMiddleware } from "@/modules/auth/infrastructure/http/middlewares/authMiddleware";
 import type { RequirePermissionMiddleware } from "@/modules/authorization/infrastructure/http/middlewares/RequirePermissionMiddleware";
 import type { ListarAuditoriaController } from "../controllers/ListarAuditoriaController";
+import type { ObtenerUsoUsuariosController } from "../controllers/ObtenerUsoUsuariosController";
 
 @injectable()
 export class AuditoriaRouter {
@@ -15,6 +16,8 @@ export class AuditoriaRouter {
 		private readonly requirePermissionMiddleware: RequirePermissionMiddleware,
 		@inject("ListarAuditoriaController")
 		private readonly listarController: ListarAuditoriaController,
+		@inject("ObtenerUsoUsuariosController")
+		private readonly usoController: ObtenerUsoUsuariosController,
 	) {
 		this.router = new Hono();
 		this.router.use(this.authMiddleware.handle);
@@ -22,6 +25,12 @@ export class AuditoriaRouter {
 			"/",
 			this.requirePermissionMiddleware.handle("auditoria", "read"),
 			this.listarController.run.bind(this.listarController),
+		);
+		// Resumen de uso por usuario en los últimos `dias` (por defecto 30)
+		this.router.get(
+			"/uso",
+			this.requirePermissionMiddleware.handle("auditoria", "read"),
+			this.usoController.run,
 		);
 	}
 }

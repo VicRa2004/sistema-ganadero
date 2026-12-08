@@ -257,4 +257,30 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 		// Las lecturas no se registran
 		expect(data.every((r) => r.metodo !== "GET")).toBe(true);
 	});
+
+	it("resume el uso por usuario agrupando las escrituras por módulo", async () => {
+		const id = await crearGanado(`PAP-${sufijo}-8`);
+		await call("a", "DELETE", `/api/ganado/${id}`);
+		await esperarAuditoria();
+
+		expect((await call("a", "GET", "/api/auditoria/uso")).status).toBe(403);
+
+		const res = await call("admin", "GET", "/api/auditoria/uso?dias=7");
+		expect(res.status).toBe(200);
+		const uso = (await res.json()) as {
+			usuario: { id: number };
+			acciones: number;
+			modulos: { modulo: string; total: number }[];
+			ultimaActividad: string | null;
+		}[];
+		const deA = uso.find((u) => u.usuario.id === usuarios.a?.id);
+		expect(
+			deA?.modulos.find((m) => m.modulo === "ganado")?.total,
+		).toBeGreaterThan(0);
+		expect(deA?.acciones).toBe(
+			deA?.modulos.reduce((suma, m) => suma + m.total, 0),
+		);
+		expect(deA?.ultimaActividad).not.toBeNull();
+		expect(uso.find((u) => u.usuario.id === usuarios.b?.id)?.acciones).toBe(0);
+	});
 });

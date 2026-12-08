@@ -71,6 +71,8 @@ import { PrismaRefreshTokenRepository } from "@/modules/auth/infrastructure/repo
 import { PrismaAuditLogRepository } from "@/core/auditoria/infrastructure/repository/PrismaAuditLogRepository";
 import { ListarAuditoriaUseCase } from "@/core/auditoria/application/useCases/ListarAuditoriaUseCase";
 import { ListarAuditoriaController } from "@/core/auditoria/infrastructure/http/controllers/ListarAuditoriaController";
+import { ObtenerUsoUsuariosUseCase } from "@/core/auditoria/application/useCases/ObtenerUsoUsuariosUseCase";
+import { ObtenerUsoUsuariosController } from "@/core/auditoria/infrastructure/http/controllers/ObtenerUsoUsuariosController";
 import { PrismaPapeleraRepository } from "@/core/papelera/infrastructure/repository/PrismaPapeleraRepository";
 import {
 	EliminarDefinitivoUseCase,
@@ -361,6 +363,12 @@ container.register("ListarAuditoriaUseCase", {
 });
 container.register("ListarAuditoriaController", {
 	useClass: ListarAuditoriaController,
+});
+container.register("ObtenerUsoUsuariosUseCase", {
+	useClass: ObtenerUsoUsuariosUseCase,
+});
+container.register("ObtenerUsoUsuariosController", {
+	useClass: ObtenerUsoUsuariosController,
 });
 
 // Papelera

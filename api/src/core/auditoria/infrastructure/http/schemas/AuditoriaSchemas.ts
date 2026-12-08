@@ -17,3 +17,7 @@ export const listarAuditoriaQuerySchema = z.object({
 	desde: z.coerce.date().optional(),
 	hasta: z.coerce.date().optional(),
 });
+
+export const usoUsuariosQuerySchema = z.object({
+	dias: z.coerce.number().int().min(1).max(365).default(30),
+});

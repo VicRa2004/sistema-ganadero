@@ -140,6 +140,9 @@ import { ObtenerCapacidadTerrenoController } from "@/modules/terreno/infrastruct
 import { ListarTerrenosController } from "@/modules/terreno/infrastructure/http/controllers/ListarTerrenosController";
 import { ObtenerDetalleTerrenoController } from "@/modules/terreno/infrastructure/http/controllers/ObtenerDetalleTerrenoController";
 import { EliminarTerrenoController } from "@/modules/terreno/infrastructure/http/controllers/EliminarTerrenoController";
+import { PrismaRotacionTerrenosQuery } from "@/modules/terreno/infrastructure/queries/PrismaRotacionTerrenosQuery";
+import { ListarRotacionTerrenosUseCase } from "@/modules/terreno/application/useCases/ListarRotacionTerrenosUseCase";
+import { ListarRotacionTerrenosController } from "@/modules/terreno/infrastructure/http/controllers/ListarRotacionTerrenosController";
 
 // Ganado
 import { PrismaGanadoRepository } from "@/modules/ganado/infrastructure/repository/PrismaGanadoRepository";
@@ -664,6 +667,15 @@ container.register("ObtenerDetalleTerrenoController", {
 });
 container.register("EliminarTerrenoController", {
 	useClass: EliminarTerrenoController,
+});
+container.register("RotacionTerrenosQuery", {
+	useClass: PrismaRotacionTerrenosQuery,
+});
+container.register("ListarRotacionTerrenosUseCase", {
+	useClass: ListarRotacionTerrenosUseCase,
+});
+container.register("ListarRotacionTerrenosController", {
+	useClass: ListarRotacionTerrenosController,
 });
 
 // Módulo Ganado - Repositorio, Query & Mapper

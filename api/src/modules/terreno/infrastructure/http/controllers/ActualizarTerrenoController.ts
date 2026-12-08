@@ -35,6 +35,7 @@ export class ActualizarTerrenoController extends BaseController {
 			if (body.capacidadMaxima !== undefined) {
 				dataToValidate.capacidadMaxima = body.capacidadMaxima;
 			}
+			if (body.poligono !== undefined) dataToValidate.poligono = body.poligono;
 			if (body.imagenTerreno !== undefined) {
 				if (body.imagenTerreno === "") {
 					dataToValidate.imagenTerreno = undefined;

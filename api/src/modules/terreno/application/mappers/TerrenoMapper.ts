@@ -12,6 +12,7 @@ export class TerrenoMapper {
 			extensionHectareas: terreno.getExtensionHectareas(),
 			capacidadMaxima: terreno.getCapacidadMaxima(),
 			imagenTerreno: terreno.getImagenTerreno(),
+			poligono: terreno.getPoligono(),
 			usuarioId: terreno.getUsuarioId(),
 		};
 	}

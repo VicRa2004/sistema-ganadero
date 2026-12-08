@@ -4,6 +4,42 @@ import {
 	pageQuerySchema,
 } from "@/core/shared/infrastructure/libs/paginationSchemas";
 
+const punto = z.tuple([
+	z.number().min(-180).max(180),
+	z.number().min(-90).max(90),
+]);
+
+// Llega como texto JSON en el multipart; "null" lo borra
+export const poligonoSchema = z.preprocess(
+	(val) => {
+		if (typeof val !== "string" || val === "") return val || undefined;
+		try {
+			return JSON.parse(val);
+		} catch {
+			return val;
+		}
+	},
+	z
+		.object({
+			type: z.literal("Polygon"),
+			coordinates: z
+				.array(
+					z
+						.array(punto)
+						.min(4, "Un polígono necesita al menos 3 vértices")
+						.max(1000)
+						.refine(
+							(a) => a[0]?.[0] === a.at(-1)?.[0] && a[0]?.[1] === a.at(-1)?.[1],
+							"El polígono debe estar cerrado",
+						),
+				)
+				.min(1)
+				.max(20),
+		})
+		.nullable()
+		.optional(),
+);
+
 export const createTerrenoSchema = z.object({
 	nombre: z
 		.string()
@@ -28,6 +64,7 @@ export const createTerrenoSchema = z.object({
 		.custom<File>((val) => val instanceof File, "Debe ser un archivo válido")
 		.optional()
 		.nullable(),
+	poligono: poligonoSchema,
 });
 
 export const updateTerrenoSchema = z.object({
@@ -66,6 +103,7 @@ export const updateTerrenoSchema = z.object({
 		])
 		.optional()
 		.nullable(),
+	poligono: poligonoSchema,
 });
 
 export const terrenoIdSchema = z.object({

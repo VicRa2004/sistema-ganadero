@@ -66,6 +66,7 @@ export class ActualizarTerrenoUseCase {
 			extensionHectareas,
 			capacidadMaxima,
 			imagenTerrenoPath,
+			dto.poligono === undefined ? terreno.getPoligono() : dto.poligono,
 		);
 
 		const saved = await this.terrenoRepository.save(terreno);

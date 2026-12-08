@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+	Activity,
 	ChevronLeft,
 	ChevronRight,
 	KeyRound,
@@ -17,7 +18,7 @@ import { ConfirmarDialog } from "@/components/ConfirmarDialog";
 import { ListaEstado } from "@/components/ListaEstado";
 import { UsuarioAccesoDialog } from "@/components/usuario/UsuarioAccesoDialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -209,6 +210,8 @@ function UsuariosComponent() {
 	const canUpdate = can("users", "update");
 	const canDelete = can("users", "delete");
 	const canManageAccess = can("permissions", "update");
+	const canSeePermissions = can("permissions", "read");
+	const canSeeActivity = can("auditoria", "read");
 
 	const [page, setPage] = useState(1);
 	const [emailFiltro, setEmailFiltro] = useState("");
@@ -243,15 +246,41 @@ function UsuariosComponent() {
 						</p>
 					</div>
 				</div>
-				{canCreate && (
-					<Button
-						onClick={() => setFormOpen(true)}
-						className="gap-2 shrink-0 cursor-pointer w-full sm:w-auto"
-					>
-						<Plus className="size-4" />
-						Crear usuario
-					</Button>
-				)}
+				<div className="flex flex-col sm:flex-row gap-2 shrink-0">
+					{canSeeActivity && (
+						<Link
+							to="/dashboard/usuarios/actividad"
+							className={buttonVariants({
+								variant: "outline",
+								className: "gap-2 w-full sm:w-auto",
+							})}
+						>
+							<Activity className="size-4" />
+							Actividad
+						</Link>
+					)}
+					{canSeePermissions && (
+						<Link
+							to="/dashboard/usuarios/permisos"
+							className={buttonVariants({
+								variant: "outline",
+								className: "gap-2 w-full sm:w-auto",
+							})}
+						>
+							<KeyRound className="size-4" />
+							Permisos
+						</Link>
+					)}
+					{canCreate && (
+						<Button
+							onClick={() => setFormOpen(true)}
+							className="gap-2 cursor-pointer w-full sm:w-auto"
+						>
+							<Plus className="size-4" />
+							Crear usuario
+						</Button>
+					)}
+				</div>
 			</section>
 
 			<div className="space-y-1.5 text-left w-full sm:max-w-sm">

@@ -133,6 +133,7 @@ export const queryKeys = {
 	},
 	auditoria: {
 		list: (filters: unknown) => ["auditoria", filters] as const,
+		uso: (dias: number) => ["auditoria", "uso", dias] as const,
 	},
 	comercial: {
 		all: ["comercial"] as const,

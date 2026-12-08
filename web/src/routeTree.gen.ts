@@ -26,7 +26,6 @@ import { Route as DashboardTerrenosIndexRouteImport } from './routes/dashboard.t
 import { Route as DashboardSesionesSanitariasIndexRouteImport } from './routes/dashboard.sesiones-sanitarias.index'
 import { Route as DashboardRazasIndexRouteImport } from './routes/dashboard.razas.index'
 import { Route as DashboardPropietariosIndexRouteImport } from './routes/dashboard.propietarios.index'
-import { Route as DashboardPermisosIndexRouteImport } from './routes/dashboard.permisos.index'
 import { Route as DashboardPapeleraIndexRouteImport } from './routes/dashboard.papelera.index'
 import { Route as DashboardLotesIndexRouteImport } from './routes/dashboard.lotes.index'
 import { Route as DashboardInsumosIndexRouteImport } from './routes/dashboard.insumos.index'
@@ -35,6 +34,8 @@ import { Route as DashboardComercialIndexRouteImport } from './routes/dashboard.
 import { Route as DashboardCalendarioSanitarioIndexRouteImport } from './routes/dashboard.calendario-sanitario.index'
 import { Route as DashboardAuditoriaIndexRouteImport } from './routes/dashboard.auditoria.index'
 import { Route as DashboardAlimentacionIndexRouteImport } from './routes/dashboard.alimentacion.index'
+import { Route as DashboardUsuariosPermisosRouteImport } from './routes/dashboard.usuarios.permisos'
+import { Route as DashboardUsuariosActividadRouteImport } from './routes/dashboard.usuarios.actividad'
 import { Route as DashboardTratamientosMedicosIdRouteImport } from './routes/dashboard.tratamientos-medicos.$id'
 import { Route as DashboardTerrenosIdRouteImport } from './routes/dashboard.terrenos.$id'
 import { Route as DashboardPropietariosIdRouteImport } from './routes/dashboard.propietarios.$id'
@@ -129,11 +130,6 @@ const DashboardPropietariosIndexRoute =
     path: '/propietarios/',
     getParentRoute: () => DashboardRoute,
   } as any)
-const DashboardPermisosIndexRoute = DashboardPermisosIndexRouteImport.update({
-  id: '/permisos/',
-  path: '/permisos/',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardPapeleraIndexRoute = DashboardPapeleraIndexRouteImport.update({
   id: '/papelera/',
   path: '/papelera/',
@@ -176,6 +172,18 @@ const DashboardAlimentacionIndexRoute =
     path: '/alimentacion/',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardUsuariosPermisosRoute =
+  DashboardUsuariosPermisosRouteImport.update({
+    id: '/usuarios/permisos',
+    path: '/usuarios/permisos',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardUsuariosActividadRoute =
+  DashboardUsuariosActividadRouteImport.update({
+    id: '/usuarios/actividad',
+    path: '/usuarios/actividad',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardTratamientosMedicosIdRoute =
   DashboardTratamientosMedicosIdRouteImport.update({
     id: '/tratamientos-medicos/$id',
@@ -213,6 +221,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/propietarios/$id': typeof DashboardPropietariosIdRoute
   '/dashboard/terrenos/$id': typeof DashboardTerrenosIdRoute
   '/dashboard/tratamientos-medicos/$id': typeof DashboardTratamientosMedicosIdRoute
+  '/dashboard/usuarios/actividad': typeof DashboardUsuariosActividadRoute
+  '/dashboard/usuarios/permisos': typeof DashboardUsuariosPermisosRoute
   '/dashboard/alimentacion/': typeof DashboardAlimentacionIndexRoute
   '/dashboard/auditoria/': typeof DashboardAuditoriaIndexRoute
   '/dashboard/calendario-sanitario/': typeof DashboardCalendarioSanitarioIndexRoute
@@ -221,7 +231,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/insumos/': typeof DashboardInsumosIndexRoute
   '/dashboard/lotes/': typeof DashboardLotesIndexRoute
   '/dashboard/papelera/': typeof DashboardPapeleraIndexRoute
-  '/dashboard/permisos/': typeof DashboardPermisosIndexRoute
   '/dashboard/propietarios/': typeof DashboardPropietariosIndexRoute
   '/dashboard/razas/': typeof DashboardRazasIndexRoute
   '/dashboard/sesiones-sanitarias/': typeof DashboardSesionesSanitariasIndexRoute
@@ -244,6 +253,8 @@ export interface FileRoutesByTo {
   '/dashboard/propietarios/$id': typeof DashboardPropietariosIdRoute
   '/dashboard/terrenos/$id': typeof DashboardTerrenosIdRoute
   '/dashboard/tratamientos-medicos/$id': typeof DashboardTratamientosMedicosIdRoute
+  '/dashboard/usuarios/actividad': typeof DashboardUsuariosActividadRoute
+  '/dashboard/usuarios/permisos': typeof DashboardUsuariosPermisosRoute
   '/dashboard/alimentacion': typeof DashboardAlimentacionIndexRoute
   '/dashboard/auditoria': typeof DashboardAuditoriaIndexRoute
   '/dashboard/calendario-sanitario': typeof DashboardCalendarioSanitarioIndexRoute
@@ -252,7 +263,6 @@ export interface FileRoutesByTo {
   '/dashboard/insumos': typeof DashboardInsumosIndexRoute
   '/dashboard/lotes': typeof DashboardLotesIndexRoute
   '/dashboard/papelera': typeof DashboardPapeleraIndexRoute
-  '/dashboard/permisos': typeof DashboardPermisosIndexRoute
   '/dashboard/propietarios': typeof DashboardPropietariosIndexRoute
   '/dashboard/razas': typeof DashboardRazasIndexRoute
   '/dashboard/sesiones-sanitarias': typeof DashboardSesionesSanitariasIndexRoute
@@ -277,6 +287,8 @@ export interface FileRoutesById {
   '/dashboard/propietarios/$id': typeof DashboardPropietariosIdRoute
   '/dashboard/terrenos/$id': typeof DashboardTerrenosIdRoute
   '/dashboard/tratamientos-medicos/$id': typeof DashboardTratamientosMedicosIdRoute
+  '/dashboard/usuarios/actividad': typeof DashboardUsuariosActividadRoute
+  '/dashboard/usuarios/permisos': typeof DashboardUsuariosPermisosRoute
   '/dashboard/alimentacion/': typeof DashboardAlimentacionIndexRoute
   '/dashboard/auditoria/': typeof DashboardAuditoriaIndexRoute
   '/dashboard/calendario-sanitario/': typeof DashboardCalendarioSanitarioIndexRoute
@@ -285,7 +297,6 @@ export interface FileRoutesById {
   '/dashboard/insumos/': typeof DashboardInsumosIndexRoute
   '/dashboard/lotes/': typeof DashboardLotesIndexRoute
   '/dashboard/papelera/': typeof DashboardPapeleraIndexRoute
-  '/dashboard/permisos/': typeof DashboardPermisosIndexRoute
   '/dashboard/propietarios/': typeof DashboardPropietariosIndexRoute
   '/dashboard/razas/': typeof DashboardRazasIndexRoute
   '/dashboard/sesiones-sanitarias/': typeof DashboardSesionesSanitariasIndexRoute
@@ -311,6 +322,8 @@ export interface FileRouteTypes {
     | '/dashboard/propietarios/$id'
     | '/dashboard/terrenos/$id'
     | '/dashboard/tratamientos-medicos/$id'
+    | '/dashboard/usuarios/actividad'
+    | '/dashboard/usuarios/permisos'
     | '/dashboard/alimentacion/'
     | '/dashboard/auditoria/'
     | '/dashboard/calendario-sanitario/'
@@ -319,7 +332,6 @@ export interface FileRouteTypes {
     | '/dashboard/insumos/'
     | '/dashboard/lotes/'
     | '/dashboard/papelera/'
-    | '/dashboard/permisos/'
     | '/dashboard/propietarios/'
     | '/dashboard/razas/'
     | '/dashboard/sesiones-sanitarias/'
@@ -342,6 +354,8 @@ export interface FileRouteTypes {
     | '/dashboard/propietarios/$id'
     | '/dashboard/terrenos/$id'
     | '/dashboard/tratamientos-medicos/$id'
+    | '/dashboard/usuarios/actividad'
+    | '/dashboard/usuarios/permisos'
     | '/dashboard/alimentacion'
     | '/dashboard/auditoria'
     | '/dashboard/calendario-sanitario'
@@ -350,7 +364,6 @@ export interface FileRouteTypes {
     | '/dashboard/insumos'
     | '/dashboard/lotes'
     | '/dashboard/papelera'
-    | '/dashboard/permisos'
     | '/dashboard/propietarios'
     | '/dashboard/razas'
     | '/dashboard/sesiones-sanitarias'
@@ -374,6 +387,8 @@ export interface FileRouteTypes {
     | '/dashboard/propietarios/$id'
     | '/dashboard/terrenos/$id'
     | '/dashboard/tratamientos-medicos/$id'
+    | '/dashboard/usuarios/actividad'
+    | '/dashboard/usuarios/permisos'
     | '/dashboard/alimentacion/'
     | '/dashboard/auditoria/'
     | '/dashboard/calendario-sanitario/'
@@ -382,7 +397,6 @@ export interface FileRouteTypes {
     | '/dashboard/insumos/'
     | '/dashboard/lotes/'
     | '/dashboard/papelera/'
-    | '/dashboard/permisos/'
     | '/dashboard/propietarios/'
     | '/dashboard/razas/'
     | '/dashboard/sesiones-sanitarias/'
@@ -523,13 +537,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPropietariosIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/permisos/': {
-      id: '/dashboard/permisos/'
-      path: '/permisos'
-      fullPath: '/dashboard/permisos/'
-      preLoaderRoute: typeof DashboardPermisosIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/dashboard/papelera/': {
       id: '/dashboard/papelera/'
       path: '/papelera'
@@ -586,6 +593,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAlimentacionIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/usuarios/permisos': {
+      id: '/dashboard/usuarios/permisos'
+      path: '/usuarios/permisos'
+      fullPath: '/dashboard/usuarios/permisos'
+      preLoaderRoute: typeof DashboardUsuariosPermisosRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/usuarios/actividad': {
+      id: '/dashboard/usuarios/actividad'
+      path: '/usuarios/actividad'
+      fullPath: '/dashboard/usuarios/actividad'
+      preLoaderRoute: typeof DashboardUsuariosActividadRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/tratamientos-medicos/$id': {
       id: '/dashboard/tratamientos-medicos/$id'
       path: '/tratamientos-medicos/$id'
@@ -625,6 +646,8 @@ interface DashboardRouteChildren {
   DashboardPropietariosIdRoute: typeof DashboardPropietariosIdRoute
   DashboardTerrenosIdRoute: typeof DashboardTerrenosIdRoute
   DashboardTratamientosMedicosIdRoute: typeof DashboardTratamientosMedicosIdRoute
+  DashboardUsuariosActividadRoute: typeof DashboardUsuariosActividadRoute
+  DashboardUsuariosPermisosRoute: typeof DashboardUsuariosPermisosRoute
   DashboardAlimentacionIndexRoute: typeof DashboardAlimentacionIndexRoute
   DashboardAuditoriaIndexRoute: typeof DashboardAuditoriaIndexRoute
   DashboardCalendarioSanitarioIndexRoute: typeof DashboardCalendarioSanitarioIndexRoute
@@ -633,7 +656,6 @@ interface DashboardRouteChildren {
   DashboardInsumosIndexRoute: typeof DashboardInsumosIndexRoute
   DashboardLotesIndexRoute: typeof DashboardLotesIndexRoute
   DashboardPapeleraIndexRoute: typeof DashboardPapeleraIndexRoute
-  DashboardPermisosIndexRoute: typeof DashboardPermisosIndexRoute
   DashboardPropietariosIndexRoute: typeof DashboardPropietariosIndexRoute
   DashboardRazasIndexRoute: typeof DashboardRazasIndexRoute
   DashboardSesionesSanitariasIndexRoute: typeof DashboardSesionesSanitariasIndexRoute
@@ -651,6 +673,8 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardPropietariosIdRoute: DashboardPropietariosIdRoute,
   DashboardTerrenosIdRoute: DashboardTerrenosIdRoute,
   DashboardTratamientosMedicosIdRoute: DashboardTratamientosMedicosIdRoute,
+  DashboardUsuariosActividadRoute: DashboardUsuariosActividadRoute,
+  DashboardUsuariosPermisosRoute: DashboardUsuariosPermisosRoute,
   DashboardAlimentacionIndexRoute: DashboardAlimentacionIndexRoute,
   DashboardAuditoriaIndexRoute: DashboardAuditoriaIndexRoute,
   DashboardCalendarioSanitarioIndexRoute:
@@ -660,7 +684,6 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardInsumosIndexRoute: DashboardInsumosIndexRoute,
   DashboardLotesIndexRoute: DashboardLotesIndexRoute,
   DashboardPapeleraIndexRoute: DashboardPapeleraIndexRoute,
-  DashboardPermisosIndexRoute: DashboardPermisosIndexRoute,
   DashboardPropietariosIndexRoute: DashboardPropietariosIndexRoute,
   DashboardRazasIndexRoute: DashboardRazasIndexRoute,
   DashboardSesionesSanitariasIndexRoute: DashboardSesionesSanitariasIndexRoute,

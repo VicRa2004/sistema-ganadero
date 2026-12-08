@@ -24,3 +24,12 @@ export interface PaginatedResponse<T> {
 	totalItems: number;
 	totalPages: number;
 }
+
+export interface UsoUsuarioDto {
+	usuario: { id: number; nombre: string; email: string; activo: boolean };
+	/** Escrituras (altas, cambios, bajas) en el periodo */
+	acciones: number;
+	modulos: Array<{ modulo: string; total: number }>;
+	ultimaActividad: string | null;
+	ultimoAcceso: string | null;
+}

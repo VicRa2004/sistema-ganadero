@@ -18,7 +18,6 @@ import {
 	Dna,
 	DollarSign,
 	Heart,
-	KeyRound,
 	Layers,
 	LayoutDashboard,
 	Lock,
@@ -173,12 +172,6 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
 				resource: "users",
 				href: "/dashboard/usuarios",
 				icon: Shield,
-			},
-			{
-				label: "Permisos",
-				resource: "permissions",
-				href: "/dashboard/permisos",
-				icon: KeyRound,
 			},
 			{
 				label: "Razas",

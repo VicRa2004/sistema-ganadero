@@ -3,6 +3,7 @@ import type {
 	AuditLogDto,
 	AuditoriaFilters,
 	PaginatedResponse,
+	UsoUsuarioDto,
 } from "../types";
 
 export const auditoriaService = {
@@ -13,6 +14,13 @@ export const auditoriaService = {
 			"/auditoria",
 			{ params: { ...filters, ruta: filters.ruta || undefined } },
 		);
+		return data;
+	},
+
+	async uso(dias: number): Promise<UsoUsuarioDto[]> {
+		const { data } = await api.get<UsoUsuarioDto[]>("/auditoria/uso", {
+			params: { dias },
+		});
 		return data;
 	},
 };

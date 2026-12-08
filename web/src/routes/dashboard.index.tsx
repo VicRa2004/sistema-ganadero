@@ -317,7 +317,7 @@ function DashboardIndexComponent() {
 									excepciones por usuario para restringir acciones críticas.
 								</p>
 								<div className="flex justify-end pt-2">
-									<Link to="/dashboard/permisos">
+									<Link to="/dashboard/usuarios/permisos">
 										<Button
 											variant="outline"
 											size="sm"

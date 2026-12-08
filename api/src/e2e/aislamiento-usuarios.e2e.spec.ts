@@ -410,7 +410,7 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 	});
 
 	describe("usuarios (U-5 y U-7)", () => {
-		it("PUT /api/user/:id aplica nombre, correo y contraseña, y revoca sesiones", async () => {
+		it("PUT /api/users/:id aplica nombre, correo y contraseña, y revoca sesiones", async () => {
 			await prisma.refreshToken.create({
 				data: {
 					tokenHash: `h-${sufijo}`,
@@ -419,7 +419,7 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 				},
 			});
 
-			const res = await call("admin", "PUT", `/api/user/${usuarios.b?.id}`, {
+			const res = await call("admin", "PUT", `/api/users/${usuarios.b?.id}`, {
 				name: "Nuevo Nombre",
 				email: `nuevo-${sufijo}@e2e.test`,
 				password: "NuevaClave#12345",
@@ -441,7 +441,7 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 		});
 
 		it("rechaza un correo ya usado por otro usuario", async () => {
-			const res = await call("admin", "PUT", `/api/user/${usuarios.b?.id}`, {
+			const res = await call("admin", "PUT", `/api/users/${usuarios.b?.id}`, {
 				email: `A-${sufijo}@e2e.test`,
 			});
 			expect(res.status).toBe(400);
@@ -473,7 +473,7 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 			const desactivar = await call(
 				"admin",
 				"PUT",
-				`/api/user/${usuarios.a?.id}`,
+				`/api/users/${usuarios.a?.id}`,
 				{ isActive: false },
 			);
 			expect(desactivar.status).toBe(200);
@@ -489,7 +489,7 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 			expect(refresh.status).toBe(401);
 
 			// Reactivar restablece el acceso
-			await call("admin", "PUT", `/api/user/${usuarios.a?.id}`, {
+			await call("admin", "PUT", `/api/users/${usuarios.a?.id}`, {
 				isActive: true,
 			});
 			expect((await call("a", "GET", "/api/ganado")).status).toBe(200);

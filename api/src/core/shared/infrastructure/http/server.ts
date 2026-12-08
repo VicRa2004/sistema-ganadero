@@ -154,7 +154,7 @@ const papeleraRouter = container.resolve(PapeleraRouter);
 
 // 4. Registro de rutas
 // En Hono se usa .route() en lugar de .use() para anidar otros routers
-app.route("/api/user", userRouter.router);
+app.route("/api/users", userRouter.router);
 app.route("/api/auth", authRouter.router);
 app.route("/api/permissions", permissionRouter.router);
 app.route("/api/razas", razaRouter.router);

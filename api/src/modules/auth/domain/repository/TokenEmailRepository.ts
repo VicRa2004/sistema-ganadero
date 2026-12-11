@@ -13,4 +13,5 @@ export interface TokenEmailRepository {
 	consumir(tokenHash: string, tipo: TipoTokenEmail): Promise<number | null>;
 	estaVerificado(userId: number): Promise<boolean>;
 	marcarVerificado(userId: number, verificado: boolean): Promise<void>;
+	deleteExpired?(): Promise<number>;
 }

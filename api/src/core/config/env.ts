@@ -40,47 +40,89 @@ export const EnvSchema = z
 			.positive()
 			.default(100 * 1024),
 		// Nivel mínimo de logs. Por defecto "debug" fuera de producción y "info" en producción.
-		LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).optional(),
+		LOG_LEVEL: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.enum(["debug", "info", "warn", "error"]).optional(),
+		),
 		// Exponer Swagger (/api-docs). Por defecto solo fuera de producción.
-		ENABLE_API_DOCS: z
-			.enum(["true", "false"])
-			.optional()
-			.transform((value) =>
-				value === undefined ? undefined : value === "true",
-			),
+		ENABLE_API_DOCS: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z
+				.enum(["true", "false"])
+				.optional()
+				.transform((value) =>
+					value === undefined ? undefined : value === "true",
+				),
+		),
 		// Registro público (POST /api/auth/register). Por defecto cerrado: los usuarios los crea un admin.
-		ALLOW_PUBLIC_REGISTER: z
-			.enum(["true", "false"])
-			.default("false")
-			.transform((value) => value === "true"),
+		ALLOW_PUBLIC_REGISTER: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z
+				.enum(["true", "false"])
+				.default("false")
+				.transform((value) => value === "true"),
+		),
 		// Dónde se guardan las imágenes subidas: disco local o un bucket compatible con S3 (S3, R2, MinIO)
-		STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
-		S3_BUCKET: z.string().min(1).optional(),
-		S3_ENDPOINT: z.string().url().optional(),
-		S3_REGION: z.string().min(1).optional(),
-		S3_ACCESS_KEY_ID: z.string().min(1).optional(),
-		S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+		STORAGE_DRIVER: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.enum(["local", "s3"]).default("local"),
+		),
+		S3_BUCKET: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().min(1).optional(),
+		),
+		S3_ENDPOINT: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().url().optional(),
+		),
+		S3_REGION: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().min(1).optional(),
+		),
+		S3_ACCESS_KEY_ID: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().min(1).optional(),
+		),
+		S3_SECRET_ACCESS_KEY: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().min(1).optional(),
+		),
 		// Base pública (CDN) para servir las imágenes; si falta, se usan URL firmadas
-		S3_PUBLIC_URL: z.string().url().optional(),
+		S3_PUBLIC_URL: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().url().optional(),
+		),
 		// Leer la IP real desde X-Forwarded-For (activar solo detrás de un proxy de confianza)
-		TRUST_PROXY: z
-			.enum(["true", "false"])
-			.default("false")
-			.transform((value) => value === "true"),
+		TRUST_PROXY: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z
+				.enum(["true", "false"])
+				.default("false")
+				.transform((value) => value === "true"),
+		),
 		// URL pública de la web, para los enlaces de los correos
-		APP_URL: z
-			.string()
-			.url("APP_URL debe ser una URL valida")
-			.default("http://localhost:5173"),
+		APP_URL: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z
+				.string()
+				.url("APP_URL debe ser una URL valida")
+				.default("http://localhost:5173"),
+		),
 		// Correo saliente; sin SMTP_HOST los correos solo se escriben en el log
 		SMTP_HOST: z.preprocess(
 			(v) => (v === "" ? undefined : v),
 			z.string().optional(),
 		),
-		SMTP_PORT: z.coerce.number().int().positive().default(587),
+		SMTP_PORT: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.coerce.number().int().positive().default(587),
+		),
 		SMTP_USER: z.string().optional(),
 		SMTP_PASS: z.string().optional(),
-		SMTP_FROM: z.string().default("Sistema Ganadero <no-reply@localhost>"),
+		SMTP_FROM: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z.string().default("Sistema Ganadero <no-reply@localhost>"),
+		),
 		// Sentry o GlitchTip; sin él, no se envían errores.
 		SENTRY_DSN: z.preprocess(
 			(v) => (v === "" ? undefined : v),
@@ -134,6 +176,8 @@ export const EnvSchema = z
 			value.LOG_LEVEL ?? (value.NODE_ENV === "prod" ? "info" : "debug"),
 	}));
 
+const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
+
 const envPrev = {
 	PORT: process.env.PORT,
 	HOST: process.env.HOST,
@@ -144,23 +188,23 @@ const envPrev = {
 	UPLOAD_MAX_SIZE: process.env.UPLOAD_MAX_SIZE,
 	TRUST_PROXY: process.env.TRUST_PROXY,
 	BODY_MAX_SIZE: process.env.BODY_MAX_SIZE,
-	ENABLE_API_DOCS: process.env.ENABLE_API_DOCS,
-	ALLOW_PUBLIC_REGISTER: process.env.ALLOW_PUBLIC_REGISTER,
-	LOG_LEVEL: process.env.LOG_LEVEL,
-	STORAGE_DRIVER: process.env.STORAGE_DRIVER,
-	S3_BUCKET: process.env.S3_BUCKET,
-	S3_ENDPOINT: process.env.S3_ENDPOINT,
-	S3_REGION: process.env.S3_REGION,
-	S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
-	S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
-	S3_PUBLIC_URL: process.env.S3_PUBLIC_URL,
-	SENTRY_DSN: process.env.SENTRY_DSN || undefined,
-	APP_URL: process.env.APP_URL || undefined,
-	SMTP_HOST: process.env.SMTP_HOST,
-	SMTP_PORT: process.env.SMTP_PORT || undefined,
-	SMTP_USER: process.env.SMTP_USER || undefined,
-	SMTP_PASS: process.env.SMTP_PASS || undefined,
-	SMTP_FROM: process.env.SMTP_FROM || undefined,
+	ENABLE_API_DOCS: emptyToUndefined(process.env.ENABLE_API_DOCS),
+	ALLOW_PUBLIC_REGISTER: emptyToUndefined(process.env.ALLOW_PUBLIC_REGISTER),
+	LOG_LEVEL: emptyToUndefined(process.env.LOG_LEVEL),
+	STORAGE_DRIVER: emptyToUndefined(process.env.STORAGE_DRIVER),
+	S3_BUCKET: emptyToUndefined(process.env.S3_BUCKET),
+	S3_ENDPOINT: emptyToUndefined(process.env.S3_ENDPOINT),
+	S3_REGION: emptyToUndefined(process.env.S3_REGION),
+	S3_ACCESS_KEY_ID: emptyToUndefined(process.env.S3_ACCESS_KEY_ID),
+	S3_SECRET_ACCESS_KEY: emptyToUndefined(process.env.S3_SECRET_ACCESS_KEY),
+	S3_PUBLIC_URL: emptyToUndefined(process.env.S3_PUBLIC_URL),
+	SENTRY_DSN: emptyToUndefined(process.env.SENTRY_DSN),
+	APP_URL: emptyToUndefined(process.env.APP_URL),
+	SMTP_HOST: emptyToUndefined(process.env.SMTP_HOST),
+	SMTP_PORT: emptyToUndefined(process.env.SMTP_PORT),
+	SMTP_USER: emptyToUndefined(process.env.SMTP_USER),
+	SMTP_PASS: emptyToUndefined(process.env.SMTP_PASS),
+	SMTP_FROM: emptyToUndefined(process.env.SMTP_FROM),
 };
 
 export const env = EnvSchema.parse(envPrev);

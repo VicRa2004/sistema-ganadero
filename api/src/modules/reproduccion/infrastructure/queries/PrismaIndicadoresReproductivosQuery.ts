@@ -33,13 +33,64 @@ export class PrismaIndicadoresReproductivosQuery
 			}),
 		};
 
-		const eventosPeriodo = await prisma.eventoReproductivo.findMany({
-			where: whereBase,
-			select: {
-				tipo: true,
-				resultado: true,
-			},
-		});
+		const wherePropiedad: Prisma.EventoReproductivoWhereInput =
+			usuarioId !== undefined
+				? {
+						hembra: {
+							deletedAt: null,
+							terreno: { deletedAt: null, usuarioId },
+						},
+					}
+				: {};
+
+		const ahora = new Date();
+		const [eventosPeriodo, todosPartos, candidatos, cierres] =
+			await Promise.all([
+				prisma.eventoReproductivo.findMany({
+					where: whereBase,
+					select: {
+						tipo: true,
+						resultado: true,
+					},
+				}),
+				prisma.eventoReproductivo.findMany({
+					where: {
+						...wherePropiedad,
+						tipo: "PARTO",
+					},
+					select: { hembraId: true, fecha: true },
+					orderBy: [{ hembraId: "asc" }, { fecha: "asc" }],
+				}),
+				prisma.eventoReproductivo.findMany({
+					where: {
+						...wherePropiedad,
+						fechaProbableParto: { not: null },
+						OR: [
+							{ tipo: { in: ["MONTA", "INSEMINACION"] } },
+							{ tipo: "DIAGNOSTICO_GESTACION", resultado: "POSITIVO" },
+						],
+						hembra: {
+							deletedAt: null,
+							fechaBaja: null,
+							...(usuarioId !== undefined && {
+								terreno: { deletedAt: null, usuarioId },
+							}),
+						},
+					},
+					include: {
+						hembra: { select: { identificador: true } },
+						macho: { select: { identificador: true } },
+					},
+					orderBy: [{ fecha: "desc" }, { id: "desc" }],
+				}),
+				prisma.eventoReproductivo.findMany({
+					where: {
+						...wherePropiedad,
+						tipo: { in: ["PARTO", "ABORTO"] },
+					},
+					select: { hembraId: true, fecha: true },
+				}),
+			]);
 
 		let montasEInseminaciones = 0;
 		let diagnosticosPositivos = 0;
@@ -66,26 +117,7 @@ export class PrismaIndicadoresReproductivosQuery
 				? Number(((diagnosticosPositivos / totalDiagnosticos) * 100).toFixed(1))
 				: null;
 
-		const wherePropiedad: Prisma.EventoReproductivoWhereInput =
-			usuarioId !== undefined
-				? {
-						hembra: {
-							deletedAt: null,
-							terreno: { deletedAt: null, usuarioId },
-						},
-					}
-				: {};
-
 		// Intervalo entre partos promedio (en días) calculado sobre todos los partos de cada hembra
-		const todosPartos = await prisma.eventoReproductivo.findMany({
-			where: {
-				...wherePropiedad,
-				tipo: "PARTO",
-			},
-			select: { hembraId: true, fecha: true },
-			orderBy: [{ hembraId: "asc" }, { fecha: "asc" }],
-		});
-
 		const fechasPorHembra = new Map<number, Date[]>();
 		for (const p of todosPartos) {
 			const arr = fechasPorHembra.get(p.hembraId) ?? [];
@@ -113,38 +145,6 @@ export class PrismaIndicadoresReproductivosQuery
 					)
 				: null;
 
-		// Próximos partos estimados: eventos activos con fechaProbableParto y sin parto/aborto posterior
-		const ahora = new Date();
-		const candidatos = await prisma.eventoReproductivo.findMany({
-			where: {
-				...wherePropiedad,
-				fechaProbableParto: { not: null },
-				OR: [
-					{ tipo: { in: ["MONTA", "INSEMINACION"] } },
-					{ tipo: "DIAGNOSTICO_GESTACION", resultado: "POSITIVO" },
-				],
-				hembra: {
-					deletedAt: null,
-					fechaBaja: null,
-					...(usuarioId !== undefined && {
-						terreno: { deletedAt: null, usuarioId },
-					}),
-				},
-			},
-			include: {
-				hembra: { select: { identificador: true } },
-				macho: { select: { identificador: true } },
-			},
-			orderBy: [{ fecha: "desc" }, { id: "desc" }],
-		});
-
-		const cierres = await prisma.eventoReproductivo.findMany({
-			where: {
-				...wherePropiedad,
-				tipo: { in: ["PARTO", "ABORTO"] },
-			},
-			select: { hembraId: true, fecha: true },
-		});
 		const ultimoCierrePorHembra = new Map<number, Date>();
 		for (const c of cierres) {
 			const prev = ultimoCierrePorHembra.get(c.hembraId);

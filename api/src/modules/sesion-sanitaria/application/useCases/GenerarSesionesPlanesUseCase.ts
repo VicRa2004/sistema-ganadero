@@ -87,11 +87,24 @@ export class GenerarSesionesPlanesUseCase {
 			);
 
 			const sesionGuardada = await this.transactionRunner.run(async () => {
-				const creada = await this.sesionRepository.save(sesion);
 				plan.avanzarProximaEjecucion();
-				await this.planRepository.save(plan);
-				return creada;
+				if (this.planRepository.avanzarProximaEjecucionSiCoincide) {
+					const reservado =
+						await this.planRepository.avanzarProximaEjecucionSiCoincide(
+							plan.getId(),
+							fechaSesion,
+							plan.getProximaEjecucion(),
+						);
+					if (!reservado) {
+						return null;
+					}
+				} else {
+					await this.planRepository.save(plan);
+				}
+				return this.sesionRepository.save(sesion);
 			});
+
+			if (!sesionGuardada) continue;
 
 			sesionesGeneradas++;
 

@@ -240,6 +240,60 @@ describe("Casos de uso de Comercial y Costos", () => {
 		expect(compra.detalles[0]?.procedencia).toBe("Feria Ganadera");
 	});
 
+	it("rechaza la compra si los animales comprados exceden la capacidad máxima del terreno", async () => {
+		(ganadoAccess.obtenerTerreno as ReturnType<typeof mock>).mockResolvedValue({
+			getNombre: () => "Potrero Norte",
+			getCapacidadMaxima: () => 10,
+		});
+		const terrenoRepo = {
+			countGanadoByRanchoId: mock(async () => 9),
+		};
+
+		const compraUc = new RegistrarCompraGanadoUseCase(
+			trRepo,
+			ganadoRepo,
+			{ findById: mock(async () => ({ id: 1 })) } as unknown as RazaRepository,
+			ganadoAccess,
+			txRunner,
+			new ComercialMapper(),
+			docStorage,
+			terrenoRepo as never,
+		);
+
+		await expect(
+			compraUc.run(
+				{
+					fecha: "2026-11-18",
+					contraparte: "Rancho San José",
+					items: [
+						{
+							identificador: "CAP-1",
+							peso: 210,
+							fechaNacimiento: "2025-05-01",
+							sexo: "HEMBRA",
+							razaId: 1,
+							terrenoId: 2,
+							propietarioId: 1,
+							precio: 14500,
+						},
+						{
+							identificador: "CAP-2",
+							peso: 220,
+							fechaNacimiento: "2025-05-01",
+							sexo: "MACHO",
+							razaId: 1,
+							terrenoId: 2,
+							propietarioId: 1,
+							precio: 15000,
+						},
+					],
+				},
+				actor,
+			),
+		).rejects.toThrow(ValidationError);
+		expect(trRepo.save).not.toHaveBeenCalled();
+	});
+
 	it("exporta PDF de comprobante comercial, registra gasto y consulta rentabilidad", async () => {
 		const tr = Transaccion.reconstitute({
 			id: 11,

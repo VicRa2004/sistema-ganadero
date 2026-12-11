@@ -53,7 +53,6 @@ export class RequirePermissionMiddleware {
 
 			try {
 				await this.checkUserPermissionUseCase.run(userId, resource, action);
-				await next(); // Hono requiere el await en el next()
 			} catch (error) {
 				if (error instanceof ForbiddenError || error instanceof BaseError) {
 					return errorResponse(c, toStatusCode(error.code), error.message);
@@ -61,6 +60,8 @@ export class RequirePermissionMiddleware {
 
 				return errorResponse(c, 500, "Error interno al verificar permisos");
 			}
+
+			await next(); // Hono requiere el await en el next()
 		};
 	};
 }

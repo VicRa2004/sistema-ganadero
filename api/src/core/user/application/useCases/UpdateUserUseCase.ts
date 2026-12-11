@@ -17,7 +17,14 @@ export class UpdateUserUseCase {
 		private readonly refreshTokenRepository: RefreshTokenRepository,
 	) {}
 
-	async run(id: number, dto: UpdateUserDto): Promise<UserDto> {
+	async run(
+		id: number,
+		dto: UpdateUserDto,
+		actorId?: number,
+	): Promise<UserDto> {
+		if (actorId !== undefined && actorId === id && dto.isActive === false) {
+			throw new BaseError("No puedes desactivar tu propia cuenta", 400);
+		}
 		const user = await this.userRepository.findById(id);
 		if (!user) {
 			throw new UserNotFoundError();

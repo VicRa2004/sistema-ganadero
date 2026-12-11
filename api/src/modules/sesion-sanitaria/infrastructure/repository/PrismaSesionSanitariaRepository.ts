@@ -65,7 +65,7 @@ export class PrismaSesionSanitariaRepository
 	}
 
 	public async findById(id: number): Promise<SesionSanitaria | null> {
-		const record = await prisma.sesionSanitaria.findFirst({
+		const record = await db().sesionSanitaria.findFirst({
 			where: { id },
 			include: {
 				aplicaciones: {
@@ -252,5 +252,58 @@ export class PrismaSesionSanitariaRepository
 		});
 
 		return this.toDomainAplicacion(record);
+	}
+
+	public async findHistorialByGanadoId(ganadoId: number): Promise<
+		Array<{
+			aplicacionId: number;
+			sesionId: number;
+			fechaSesion: string;
+			descripcionSesion: string;
+			nombreVeterinario?: string;
+			nombreInsumo?: string;
+			unidadMedidaInsumo?: string;
+			dosisAplicada: number;
+			observaciones: string | null;
+		}>
+	> {
+		const records = await prisma.aplicacionSanitaria.findMany({
+			where: {
+				ganadoId,
+				sesion: {
+					deletedAt: null,
+					estado: "REALIZADA",
+				},
+			},
+			include: {
+				sesion: {
+					include: {
+						veterinario: { select: { nombre: true } },
+						insumo: { select: { nombre: true, unidadMedida: true } },
+					},
+				},
+			},
+			orderBy: { createdAt: "desc" },
+		});
+
+		return records.map((r) => ({
+			aplicacionId: r.id,
+			sesionId: r.sesionId,
+			fechaSesion: r.sesion.fecha.toISOString(),
+			descripcionSesion: r.sesion.descripcion,
+			nombreVeterinario: r.sesion.veterinario?.nombre,
+			nombreInsumo: r.sesion.insumo?.nombre,
+			unidadMedidaInsumo: r.sesion.insumo?.unidadMedida,
+			dosisAplicada: r.dosisAplicada.toNumber(),
+			observaciones: r.observaciones,
+		}));
+	}
+
+	public async marcarRealizadaSiProgramada(id: number): Promise<boolean> {
+		const { count } = await db().sesionSanitaria.updateMany({
+			where: { id, estado: "PROGRAMADA", deletedAt: null },
+			data: { estado: "REALIZADA" },
+		});
+		return count === 1;
 	}
 }

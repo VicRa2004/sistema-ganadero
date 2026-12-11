@@ -38,6 +38,7 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 			retiroRows,
 			insumosCriticos,
 			insumosPorCaducar,
+			insumosPorCaducarCount,
 			tratamientosActivosCount,
 			tratamientosPorVencer,
 			sesionesProgramadasCount,
@@ -190,6 +191,7 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 					stock_minimo: number;
 					unidad_medida: string;
 					fecha_caducidad: Date;
+					total_count: bigint;
 				}>
 			>`
 				SELECT
@@ -199,7 +201,8 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 					i."ins_stock"::float8 AS stock,
 					i."ins_stock_minimo"::float8 AS stock_minimo,
 					i."ins_unidad" AS unidad_medida,
-					i."ins_fecha_caducidad" AS fecha_caducidad
+					i."ins_fecha_caducidad" AS fecha_caducidad,
+					COUNT(*) OVER() AS total_count
 				FROM "insumo" i
 				WHERE i."deleted_at" IS NULL
 					AND i."ins_stock" <= i."ins_stock_minimo"
@@ -214,6 +217,12 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 				},
 				orderBy: { fechaCaducidad: "asc" },
 				take: 10,
+			}),
+			prisma.insumo.count({
+				where: {
+					fechaCaducidad: { lte: en30Dias },
+					...(usuarioId !== undefined && { usuarioId }),
+				},
 			}),
 			prisma.tratamientoMedico.count({
 				where: {
@@ -321,8 +330,8 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 				capacidadTotal,
 				ocupacionPorcentaje,
 				terrenosCount: porTerreno.length,
-				insumosCriticosCount: insumosCriticos.length,
-				insumosPorCaducarCount: insumosPorCaducar.length,
+				insumosCriticosCount: Number(insumosCriticos[0]?.total_count ?? 0),
+				insumosPorCaducarCount,
 				tratamientosActivosCount,
 				sesionesProgramadasCount,
 				animalesEnRetiroCount: Number(retiroRows[0]?.en_retiro ?? 0),

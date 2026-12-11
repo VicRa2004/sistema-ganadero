@@ -64,6 +64,30 @@ export class PrismaGanadoRepository implements GanadoRepository {
 		return this.toDomain(record);
 	}
 
+	public async findByIds(ids: number[], actor?: Actor): Promise<Ganado[]> {
+		if (ids.length === 0) return [];
+		const usuarioId = actor ? usuarioIdDeFiltro(actor) : undefined;
+		const records = (await db().ganado.findMany({
+			where: {
+				id: { in: ids },
+				...(usuarioId !== undefined && { terreno: { usuarioId } }),
+			},
+		})) as PrismaGanadoRecord[];
+		return records.map((r) => this.toDomain(r));
+	}
+
+	public async trasladarMuchos(
+		ids: number[],
+		terrenoDestinoId: number,
+	): Promise<number> {
+		if (ids.length === 0) return 0;
+		const { count } = await db().ganado.updateMany({
+			where: { id: { in: ids }, deletedAt: null },
+			data: { terrenoId: terrenoDestinoId },
+		});
+		return count;
+	}
+
 	public async findByIdentificador(
 		identificador: string,
 	): Promise<Ganado | null> {

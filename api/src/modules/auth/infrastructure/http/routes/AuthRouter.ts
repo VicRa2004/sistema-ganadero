@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { inject, injectable } from "tsyringe";
 import { env } from "@/core/config/env";
+import { errorResponse } from "@/core/shared/infrastructure/http/errorResponses";
 import {
 	getClientIp,
 	rateLimit,
@@ -148,9 +149,10 @@ export class AuthRouter {
 			"/register",
 			async (c, next) => {
 				if (!env.ALLOW_PUBLIC_REGISTER) {
-					return c.json(
-						{ error: "El registro público está deshabilitado" },
+					return errorResponse(
+						c,
 						403,
+						"El registro público está deshabilitado",
 					);
 				}
 				await next();

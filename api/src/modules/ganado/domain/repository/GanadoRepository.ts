@@ -25,9 +25,11 @@ export interface FotoRegistro {
 
 export interface GanadoRepository {
 	findById(id: number): Promise<Ganado | null>;
+	findByIds?(ids: number[], actor?: Actor): Promise<Ganado[]>;
 	findByIdentificador(identificador: string): Promise<Ganado | null>;
 	findAll(filters: GanadoFilters): Promise<Pagination<Ganado>>;
 	save(ganado: Ganado): Promise<Ganado>;
+	trasladarMuchos?(ids: number[], terrenoDestinoId: number): Promise<number>;
 	/**
 	 * Inserta el pesaje y deja `Ganado.peso` igual al pesaje más reciente,
 	 * todo en una transacción.

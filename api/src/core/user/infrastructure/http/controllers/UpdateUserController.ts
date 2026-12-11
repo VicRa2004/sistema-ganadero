@@ -19,7 +19,8 @@ export class UpdateUserController extends BaseController {
 			const { id } = validate(userIdSchema, c.req.param());
 			const body = await c.req.json();
 			const dto = validate(updateUserSchema, body);
-			const result = await this.updateUserUseCase.run(id, dto);
+			const actorId = c.get("user")?.id as number | undefined;
+			const result = await this.updateUserUseCase.run(id, dto, actorId);
 			return this.ok(c, result);
 		});
 	};

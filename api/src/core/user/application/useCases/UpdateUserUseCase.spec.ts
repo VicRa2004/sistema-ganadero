@@ -109,4 +109,12 @@ describe("UpdateUserUseCase", () => {
 		);
 		expect(mockUserRepository.update).not.toHaveBeenCalled();
 	});
+
+	it("impide que un usuario desactive su propia cuenta", async () => {
+		await expect(useCase.run(1, { isActive: false }, 1)).rejects.toThrow(
+			"No puedes desactivar tu propia cuenta",
+		);
+		expect(mockUserRepository.findById).not.toHaveBeenCalled();
+		expect(mockUserRepository.update).not.toHaveBeenCalled();
+	});
 });

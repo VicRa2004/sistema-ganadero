@@ -38,5 +38,5 @@ export const userIdSchema = z.object({
 export const getAllUsersSchema = z.object({
 	page: pageQuerySchema,
 	limit: limitQuerySchema(),
-	email: z.email("Debe ser un email válido").optional(),
+	email: z.string().trim().max(128).optional(),
 });

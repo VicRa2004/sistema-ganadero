@@ -78,26 +78,35 @@ const limiteMultipart = bodyLimit({
 	onError: onBodyTooLarge,
 });
 app.use("*", (c, next) =>
-	c.req.header("content-type")?.startsWith("multipart/form-data")
+	c.req.header("content-type")?.toLowerCase().startsWith("multipart/form-data")
 		? limiteMultipart(c, next)
 		: limiteJson(c, next),
 );
 
 // Servir la carpeta de subidas (uploads) de manera estática.
-// Los archivos subidos nunca deben ejecutarse ni interpretarse como documentos.
+// Los archivos subidos nunca deben ejecutarse ni interpretarse como documentos HTML/JS.
 app.use("/uploads/*", async (c, next) => {
 	await next();
 	c.header("X-Content-Type-Options", "nosniff");
+	const esPdf = c.req.path.toLowerCase().endsWith(".pdf");
 	c.header(
 		"Content-Security-Policy",
-		"default-src 'none'; img-src 'self'; object-src 'self'; sandbox",
+		esPdf
+			? "default-src 'none'; object-src 'self'; frame-ancestors 'self'"
+			: "default-src 'none'; img-src 'self'; sandbox",
 	);
 });
 if (env.STORAGE_DRIVER === "s3") {
 	// Las imágenes viven en el bucket: se redirige a su URL pública o firmada
 	const s3Storage = container.resolve(S3ImageStorageService);
 	app.get("/uploads/*", (c) => {
-		const url = s3Storage.urlDe(decodeURIComponent(c.req.path));
+		let decodedPath: string;
+		try {
+			decodedPath = decodeURIComponent(c.req.path);
+		} catch {
+			return c.text("Bad Request", 400);
+		}
+		const url = s3Storage.urlDe(decodedPath);
 		return url ? c.redirect(url, 302) : c.text("Not Found", 404);
 	});
 } else {

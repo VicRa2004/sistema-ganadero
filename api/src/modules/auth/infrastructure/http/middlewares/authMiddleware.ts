@@ -48,22 +48,9 @@ export class AuthMiddleware {
 			return errorResponse(c, 401, "Token inválido");
 		}
 
+		let decoded: unknown;
 		try {
-			const decoded = this.jwtService.verifyToken(token);
-
-			// Un JWT válido pero sin la forma esperada no identifica a ningún usuario
-			if (
-				typeof decoded === "string" ||
-				typeof (decoded as { id?: unknown }).id !== "number"
-			) {
-				return errorResponse(c, 401, "Token inválido");
-			}
-
-			// En lugar de mutar req (ej. req.user), en Hono guardamos datos en el contexto
-			// usando c.set() para que otros middlewares/controladores puedan leerlo con c.get()
-			c.set("user", decoded as AuthUser);
-
-			await next(); // Siempre debe llevar await en Hono
+			decoded = this.jwtService.verifyToken(token);
 		} catch (error) {
 			// Un token inválido o expirado es un caso normal; solo se anota en desarrollo
 			if (env.NODE_ENV === "dev") {
@@ -74,5 +61,19 @@ export class AuthMiddleware {
 
 			return errorResponse(c, 401, "Token inválido o expirado");
 		}
+
+		// Un JWT válido pero sin la forma esperada no identifica a ningún usuario
+		if (
+			typeof decoded === "string" ||
+			typeof (decoded as { id?: unknown })?.id !== "number"
+		) {
+			return errorResponse(c, 401, "Token inválido");
+		}
+
+		// En lugar de mutar req (ej. req.user), en Hono guardamos datos en el contexto
+		// usando c.set() para que otros middlewares/controladores puedan leerlo con c.get()
+		c.set("user", decoded as AuthUser);
+
+		await next(); // Siempre debe llevar await en Hono
 	};
 }

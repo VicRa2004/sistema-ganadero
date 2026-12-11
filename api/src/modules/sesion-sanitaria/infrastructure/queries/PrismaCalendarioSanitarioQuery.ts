@@ -35,9 +35,10 @@ export class PrismaCalendarioSanitarioQuery
 				include: {
 					veterinario: { select: { nombre: true } },
 					insumo: { select: { nombre: true } },
-					aplicaciones: {
-						where: { deletedAt: null },
-						select: { ganadoId: true },
+					_count: {
+						select: {
+							aplicaciones: { where: { deletedAt: null } },
+						},
 					},
 				},
 				orderBy: { fecha: "asc" },
@@ -78,7 +79,7 @@ export class PrismaCalendarioSanitarioQuery
 				tipo: "SESION_SANITARIA",
 				fecha: s.fecha.toISOString(),
 				titulo: s.descripcion,
-				subtitulo: `${s.insumo.nombre} · ${s.veterinario.nombre} (${s.aplicaciones.length} animales)`,
+				subtitulo: `${s.insumo.nombre} · ${s.veterinario.nombre} (${s._count.aplicaciones} animales)`,
 				estado: s.estado,
 				referenciaId: s.id,
 			});

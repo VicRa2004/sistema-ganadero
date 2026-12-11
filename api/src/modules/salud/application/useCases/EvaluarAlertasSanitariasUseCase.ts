@@ -274,21 +274,38 @@ export class EvaluarAlertasSanitariasUseCase {
 			orderBy: [{ fecha: "desc" }, { id: "desc" }],
 		});
 
+		const hembrasCandidatas: Array<(typeof eventosGestacion)[number]> = [];
 		const hembrasVistasParto = new Set<number>();
 		for (const ev of eventosGestacion) {
 			if (hembrasVistasParto.has(ev.hembraId) || !ev.fechaProbableParto) {
 				continue;
 			}
 			hembrasVistasParto.add(ev.hembraId);
-			const cierre = await prisma.eventoReproductivo.findFirst({
-				where: {
-					hembraId: ev.hembraId,
-					tipo: { in: ["PARTO", "ABORTO"] },
-					fecha: { gte: ev.fecha },
-				},
-				select: { id: true },
-			});
-			if (cierre) continue;
+			hembrasCandidatas.push(ev);
+		}
+
+		const cierres =
+			hembrasCandidatas.length > 0
+				? await prisma.eventoReproductivo.findMany({
+						where: {
+							hembraId: { in: hembrasCandidatas.map((e) => e.hembraId) },
+							tipo: { in: ["PARTO", "ABORTO"] },
+						},
+						select: { hembraId: true, fecha: true },
+					})
+				: [];
+
+		const cierresPorHembra = new Map<number, Date[]>();
+		for (const c of cierres) {
+			const lista = cierresPorHembra.get(c.hembraId) ?? [];
+			lista.push(c.fecha);
+			cierresPorHembra.set(c.hembraId, lista);
+		}
+
+		for (const ev of hembrasCandidatas) {
+			if (!ev.fechaProbableParto) continue;
+			const fechasCierre = cierresPorHembra.get(ev.hembraId) ?? [];
+			if (fechasCierre.some((f) => f >= ev.fecha)) continue;
 
 			const fechaPartoKey = ev.fechaProbableParto.toISOString().slice(0, 10);
 			await this.outbox.publish(
@@ -327,7 +344,11 @@ export class EvaluarAlertasSanitariasUseCase {
 			}
 		}
 
-		const outboxReprocesados = await this.outbox.reprocesarPendientes();
+		// El reprocesado global del outbox solo corre desde el cron o por un ADMIN
+		const outboxReprocesados =
+			!actor || actor.role === "ADMIN"
+				? await this.outbox.reprocesarPendientes()
+				: 0;
 
 		return {
 			eventosEmitidos,

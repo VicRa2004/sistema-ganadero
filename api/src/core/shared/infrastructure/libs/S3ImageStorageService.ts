@@ -51,10 +51,39 @@ export class S3ImageStorageService implements ImageStorageService {
 		return this.client.presign(key, { expiresIn: URL_FIRMADA_SEGUNDOS });
 	}
 
-	// Rechaza rutas fuera de /uploads/ y secuencias de path traversal
+	// Rechaza rutas fuera de /uploads/<carpeta-permitida>/<archivo> y secuencias peligrosas
 	private keyDe(path: string): string | null {
-		if (!path?.startsWith(PREFIJO)) return null;
+		if (
+			!path?.startsWith(PREFIJO) ||
+			path.includes("\\") ||
+			path.includes("\0")
+		) {
+			return null;
+		}
 		const key = path.slice(PREFIJO.length);
-		return key && !key.split("/").includes("..") ? key : null;
+		const segmentos = key.split("/");
+		if (
+			segmentos.length !== 2 ||
+			segmentos.some((s) => !s || s === "." || s === "..")
+		) {
+			return null;
+		}
+		const [carpeta, archivo] = segmentos;
+		if (!carpeta || !archivo) return null;
+		const CARPETAS_PERMITIDAS = new Set([
+			"ganados",
+			"ganado",
+			"terrenos",
+			"propietarios",
+			"tratamientos",
+			"comercial",
+		]);
+		if (
+			!CARPETAS_PERMITIDAS.has(carpeta) ||
+			!/^[a-zA-Z0-9._-]+$/.test(archivo)
+		) {
+			return null;
+		}
+		return key;
 	}
 }

@@ -55,4 +55,15 @@ export class PrismaTokenEmailRepository implements TokenEmailRepository {
 			data: { emailVerificado: verificado },
 		});
 	}
+
+	async deleteExpired(): Promise<number> {
+		const ahora = new Date();
+		const hace7Dias = new Date(ahora.getTime() - 7 * 24 * 60 * 60 * 1000);
+		const { count } = await prisma.tokenEmail.deleteMany({
+			where: {
+				OR: [{ expiraEn: { lt: ahora } }, { usadoEn: { lt: hace7Dias } }],
+			},
+		});
+		return count;
+	}
 }

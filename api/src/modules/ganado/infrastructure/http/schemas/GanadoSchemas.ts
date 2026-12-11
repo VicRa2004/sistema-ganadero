@@ -105,23 +105,22 @@ export const genealogiaQuerySchema = z.object({
 		}),
 });
 
+const optionalPositiveIntQuery = z
+	.string()
+	.optional()
+	.refine((v) => v === undefined || v === "" || /^[1-9]\d*$/.test(v), {
+		message: "Debe ser un ID numérico entero positivo",
+	})
+	.transform((v) => (v ? Number(v) : undefined));
+
 export const listarGanadoQuerySchema = z.object({
 	page: pageQuerySchema,
 	limit: limitQuerySchema(),
 	identificador: z.string().optional(),
 	sexo: z.enum(["MACHO", "HEMBRA"]).optional(),
-	terrenoId: z
-		.string()
-		.optional()
-		.transform((v) => (v ? Number(v) : undefined)),
-	razaId: z
-		.string()
-		.optional()
-		.transform((v) => (v ? Number(v) : undefined)),
-	propietarioId: z
-		.string()
-		.optional()
-		.transform((v) => (v ? Number(v) : undefined)),
+	terrenoId: optionalPositiveIntQuery,
+	razaId: optionalPositiveIntQuery,
+	propietarioId: optionalPositiveIntQuery,
 	soloActivos: z
 		.string()
 		.optional()
@@ -131,18 +130,9 @@ export const listarGanadoQuerySchema = z.object({
 export const exportarGanadoQuerySchema = z.object({
 	identificador: z.string().optional(),
 	sexo: z.enum(["MACHO", "HEMBRA"]).optional(),
-	terrenoId: z
-		.string()
-		.optional()
-		.transform((v) => (v ? Number(v) : undefined)),
-	razaId: z
-		.string()
-		.optional()
-		.transform((v) => (v ? Number(v) : undefined)),
-	propietarioId: z
-		.string()
-		.optional()
-		.transform((v) => (v ? Number(v) : undefined)),
+	terrenoId: optionalPositiveIntQuery,
+	razaId: optionalPositiveIntQuery,
+	propietarioId: optionalPositiveIntQuery,
 	soloActivos: z
 		.string()
 		.optional()

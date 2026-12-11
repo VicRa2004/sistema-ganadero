@@ -7,4 +7,9 @@ export interface PlanSanitarioRepository {
 	findByUsuario(actor: Actor): Promise<PlanSanitario[]>;
 	findActivosPorEjecutar(hasta: Date, actor?: Actor): Promise<PlanSanitario[]>;
 	delete(id: number): Promise<void>;
+	avanzarProximaEjecucionSiCoincide?(
+		id: number,
+		esperada: Date,
+		nueva: Date,
+	): Promise<boolean>;
 }

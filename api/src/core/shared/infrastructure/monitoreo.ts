@@ -54,3 +54,8 @@ export function reportarError(
 		Sentry.captureException(error);
 	});
 }
+
+export async function cerrarMonitoreo(timeoutMs = 2000): Promise<void> {
+	if (!activo) return;
+	await Sentry.close(timeoutMs);
+}

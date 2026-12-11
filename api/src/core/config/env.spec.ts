@@ -139,3 +139,34 @@ describe("EnvSchema · SENTRY_DSN", () => {
 		expect(invalido.success).toBe(false);
 	});
 });
+
+describe("EnvSchema · valores vacíos de .env.example", () => {
+	it("acepta cadenas vacías en variables opcionales sin fallar", () => {
+		const result = EnvSchema.safeParse({
+			...base,
+			JWT_SECRET: SECRETO_VALIDO,
+			LOG_LEVEL: "",
+			ENABLE_API_DOCS: "",
+			ALLOW_PUBLIC_REGISTER: "",
+			STORAGE_DRIVER: "",
+			S3_BUCKET: "",
+			S3_ENDPOINT: "",
+			S3_REGION: "",
+			S3_PUBLIC_URL: "",
+			SMTP_HOST: "",
+			SMTP_PORT: "",
+			SMTP_SECURE: "",
+			APP_URL: "",
+		});
+
+		expect(result.success).toBe(true);
+		if (result.success) {
+			expect(result.data.STORAGE_DRIVER).toBe("local");
+			expect(result.data.S3_REGION).toBeUndefined();
+			expect(result.data.ENABLE_API_DOCS).toBeUndefined();
+			expect(result.data.ALLOW_PUBLIC_REGISTER).toBe(false);
+			expect(result.data.SMTP_PORT).toBe(587);
+			expect(result.data.APP_URL).toBe("http://localhost:5173");
+		}
+	});
+});

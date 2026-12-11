@@ -133,4 +133,21 @@ export class PrismaPlanSanitarioRepository implements PlanSanitarioRepository {
 			data: { deletedAt: new Date() },
 		});
 	}
+
+	public async avanzarProximaEjecucionSiCoincide(
+		id: number,
+		esperada: Date,
+		nueva: Date,
+	): Promise<boolean> {
+		const { count } = await db().planSanitario.updateMany({
+			where: {
+				id,
+				activo: true,
+				deletedAt: null,
+				proximaEjecucion: esperada,
+			},
+			data: { proximaEjecucion: nueva },
+		});
+		return count === 1;
+	}
 }

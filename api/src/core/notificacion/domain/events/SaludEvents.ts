@@ -32,4 +32,5 @@ export class AlertaNotificacionDomainEvent implements DomainEvent {
 export interface OutboxEventPublisher {
 	publish(event: DomainEvent): Promise<void>;
 	reprocesarPendientes(): Promise<number>;
+	purgarProcesados?(diasRetencion?: number): Promise<number>;
 }

@@ -50,13 +50,32 @@ export class TrasladoMasivoLoteUseCase {
 		}
 
 		const animalesAMover: Ganado[] = [];
-		for (const ganadoId of memberIds) {
-			const animal = await this.ganadoAccess.obtenerGanado(ganadoId, actor);
-			if (
-				animal.estaActivo() &&
-				animal.getTerrenoId() !== dto.terrenoDestinoId
-			) {
-				animalesAMover.push(animal);
+		if (this.ganadoRepository.findByIds) {
+			const animales = await this.ganadoRepository.findByIds(memberIds, actor);
+			if (animales.length !== memberIds.length) {
+				const encontrados = new Set(animales.map((a) => a.getId()));
+				const faltante = memberIds.find((id) => !encontrados.has(id));
+				if (faltante !== undefined) {
+					await this.ganadoAccess.obtenerGanado(faltante, actor);
+				}
+			}
+			for (const animal of animales) {
+				if (
+					animal.estaActivo() &&
+					animal.getTerrenoId() !== dto.terrenoDestinoId
+				) {
+					animalesAMover.push(animal);
+				}
+			}
+		} else {
+			for (const ganadoId of memberIds) {
+				const animal = await this.ganadoAccess.obtenerGanado(ganadoId, actor);
+				if (
+					animal.estaActivo() &&
+					animal.getTerrenoId() !== dto.terrenoDestinoId
+				) {
+					animalesAMover.push(animal);
+				}
 			}
 		}
 
@@ -73,9 +92,16 @@ export class TrasladoMasivoLoteUseCase {
 		}
 
 		await this.transactionRunner.run(async () => {
-			for (const animal of animalesAMover) {
-				animal.cambiarDeTerreno(dto.terrenoDestinoId);
-				await this.ganadoRepository.save(animal);
+			if (this.ganadoRepository.trasladarMuchos && animalesAMover.length > 0) {
+				await this.ganadoRepository.trasladarMuchos(
+					animalesAMover.map((a) => a.getId()),
+					dto.terrenoDestinoId,
+				);
+			} else {
+				for (const animal of animalesAMover) {
+					animal.cambiarDeTerreno(dto.terrenoDestinoId);
+					await this.ganadoRepository.save(animal);
+				}
 			}
 			lote.setTerrenoId(dto.terrenoDestinoId);
 			await this.loteRepository.save(lote);

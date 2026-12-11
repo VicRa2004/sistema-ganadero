@@ -50,11 +50,12 @@ export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
 		message = "Demasiadas solicitudes, inténtalo de nuevo más tarde",
 	} = options;
 
+	const MAX_BUCKETS = 10_000;
 	const buckets = new Map<string, Bucket>();
 	let nextSweep = Date.now() + windowMs;
 
-	const sweep = (now: number) => {
-		if (now < nextSweep) return;
+	const sweep = (now: number, force = false) => {
+		if (!force && now < nextSweep) return;
 		for (const [key, bucket] of buckets) {
 			if (bucket.resetAt <= now) buckets.delete(key);
 		}
@@ -68,6 +69,13 @@ export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
 		const key = await keyGenerator(c);
 		let bucket = buckets.get(key);
 		if (!bucket || bucket.resetAt <= now) {
+			if (!bucket && buckets.size >= MAX_BUCKETS) {
+				sweep(now, true);
+				if (buckets.size >= MAX_BUCKETS) {
+					const oldestKey = buckets.keys().next().value;
+					if (oldestKey !== undefined) buckets.delete(oldestKey);
+				}
+			}
 			bucket = { count: 0, resetAt: now + windowMs };
 			buckets.set(key, bucket);
 		}

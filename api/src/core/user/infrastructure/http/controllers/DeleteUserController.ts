@@ -17,7 +17,8 @@ export class DeleteUserController extends BaseController {
 	run = async (c: Context): Promise<Response> => {
 		return this.executeSafely(c, async () => {
 			const { id } = validate(userIdSchema, c.req.param());
-			await this.deleteUserUseCase.run(id);
+			const actorId = c.get("user")?.id as number | undefined;
+			await this.deleteUserUseCase.run(id, actorId);
 			return c.body(null, 204);
 		});
 	};

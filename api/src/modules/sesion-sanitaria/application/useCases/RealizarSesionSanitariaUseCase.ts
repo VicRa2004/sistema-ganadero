@@ -65,6 +65,15 @@ export class RealizarSesionSanitariaUseCase {
 		let stockFinal = insumo.getStock();
 
 		const guardada = await this.transactionRunner.run(async () => {
+			if (this.sesionRepository.marcarRealizadaSiProgramada) {
+				const transicionOk =
+					await this.sesionRepository.marcarRealizadaSiProgramada(id);
+				if (!transicionOk) {
+					throw new ValidationError(
+						"La sesión sanitaria ya fue realizada o cancelada",
+					);
+				}
+			}
 			if (totalDosis > 0) {
 				const actualizado = await this.insumoRepository.descontarStock(
 					insumo.getId(),
@@ -83,7 +92,9 @@ export class RealizarSesionSanitariaUseCase {
 					stockFinal = actualizado.getStock();
 				}
 			}
-			const savedSesion = await this.sesionRepository.save(sesion);
+			const savedSesion = this.sesionRepository.marcarRealizadaSiProgramada
+				? sesion
+				: await this.sesionRepository.save(sesion);
 
 			if (this.movimientoRepository && totalDosis > 0) {
 				const costoUnit =

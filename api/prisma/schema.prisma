@@ -145,6 +145,7 @@ model TokenEmail {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, tipo])
+  @@index([expiraEn])
   @@map("token_email")
 }
 
@@ -390,6 +391,8 @@ model HistorialTraslado {
   terrenoDestino Terreno @relation("Traslado_Destino", fields: [terrenoDestinoId], references: [id], onDelete: Cascade)
 
   @@index([ganadoId, fecha])
+  @@index([terrenoOrigenId])
+  @@index([terrenoDestinoId])
   @@map("historial_traslado")
 }
 
@@ -431,6 +434,7 @@ model Insumo {
 
   @@index([usuarioId])
   @@index([tipo])
+  @@index([fechaCaducidad])
   @@index([deletedAt])
   @@map("insumo")
 }
@@ -473,6 +477,7 @@ model AplicacionSanitaria {
   ganado Ganado          @relation(fields: [ganadoId], references: [id], onDelete: Restrict)
 
   @@unique([sesionId, ganadoId])
+  @@index([ganadoId])
   @@map("aplicacion_sanitaria")
 }
 
@@ -534,6 +539,7 @@ model EventoReproductivo {
   @@index([hembraId, fecha])
   @@index([machoId])
   @@index([tipo])
+  @@index([fecha])
   @@index([fechaProbableParto])
   @@index([deletedAt])
   @@map("evento_reproductivo")
@@ -737,6 +743,7 @@ model MovimientoInsumo {
   usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([insumoId, fecha])
+  @@index([usuarioId, tipo, fecha])
   @@index([ganadoId])
   @@index([terrenoId])
   @@index([loteId])

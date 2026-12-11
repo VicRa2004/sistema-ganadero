@@ -25,6 +25,10 @@ export class ObtenerHistorialSanitarioGanadoUseCase {
 	): Promise<HistorialSanitarioGanadoDto[]> {
 		await this.ganadoAccessService.obtenerGanado(ganadoId, actor);
 
+		if (this.sesionSanitariaRepository.findHistorialByGanadoId) {
+			return this.sesionSanitariaRepository.findHistorialByGanadoId(ganadoId);
+		}
+
 		const aplicaciones =
 			await this.sesionSanitariaRepository.findAplicacionesByGanadoId(ganadoId);
 

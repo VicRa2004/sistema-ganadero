@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { runInTransaction } from "@/core/config/transaction";
+import { db, runInTransaction } from "@/core/config/transaction";
 import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import { ValidationError } from "@/core/shared/domain/error/ValidationError";
 import { buildCsv } from "@/core/shared/infrastructure/libs/CsvBuilder";
@@ -87,6 +87,13 @@ export class ImportarGanadoCsvUseCase {
 		}
 
 		const usuarioFiltro = usuarioIdDeFiltro(actor);
+		const identificadoresCsv = [
+			...new Set(
+				parsed.rows
+					.map((r) => (r.values.identificador ?? "").trim())
+					.filter(Boolean),
+			),
+		];
 		const [razas, terrenos, propietarios, existentes] = await Promise.all([
 			prisma.raza.findMany({ select: { id: true, nombre: true } }),
 			prisma.terreno.findMany({
@@ -102,9 +109,14 @@ export class ImportarGanadoCsvUseCase {
 				where: usuarioFiltro !== undefined ? { usuarioId: usuarioFiltro } : {},
 				select: { id: true, nombre: true },
 			}),
-			prisma.ganado.findMany({
-				select: { identificador: true },
-			}),
+			identificadoresCsv.length > 0
+				? prisma.ganado.findMany({
+						where: {
+							identificador: { in: identificadoresCsv, mode: "insensitive" },
+						},
+						select: { identificador: true },
+					})
+				: Promise.resolve([]),
 		]);
 
 		const razaMap = new Map(
@@ -260,7 +272,7 @@ export class ImportarGanadoCsvUseCase {
 				) {
 					continue;
 				}
-				await prisma.ganado.create({
+				await db().ganado.create({
 					data: {
 						identificador: fila.identificador,
 						peso: fila.peso,

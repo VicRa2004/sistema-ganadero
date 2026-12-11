@@ -1020,12 +1020,16 @@ container.register(
 );
 
 if (env.STORAGE_DRIVER === "s3") {
-	container.register("ImageStorageService", {
-		useClass: S3ImageStorageService,
-	});
-	container.register("DocumentStorageService", {
-		useClass: S3DocumentStorageService,
-	});
+	container.register(
+		"ImageStorageService",
+		{ useClass: S3ImageStorageService },
+		{ lifecycle: Lifecycle.Singleton },
+	);
+	container.register(
+		"DocumentStorageService",
+		{ useClass: S3DocumentStorageService },
+		{ lifecycle: Lifecycle.Singleton },
+	);
 } else {
 	container.register("ImageStorageService", {
 		useClass: LocalImageStorageService,

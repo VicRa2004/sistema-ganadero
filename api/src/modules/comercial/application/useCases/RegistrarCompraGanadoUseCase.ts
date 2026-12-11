@@ -9,6 +9,7 @@ import { Ganado } from "@/modules/ganado/domain/Ganado";
 import type { GanadoRepository } from "@/modules/ganado/domain/repository/GanadoRepository";
 import { RazaNotFoundError } from "@/modules/raza/domain/error/RazaNotFoundError";
 import type { RazaRepository } from "@/modules/raza/domain/repository/RazaRepository";
+import type { TerrenoRepository } from "@/modules/terreno/domain/repository/TerrenoRepository";
 import type { TransaccionRepository } from "../../domain/repository/TransaccionRepository";
 import { Transaccion } from "../../domain/Transaccion";
 import { TransaccionGanado } from "../../domain/TransaccionGanado";
@@ -35,6 +36,8 @@ export class RegistrarCompraGanadoUseCase {
 		private readonly mapper: ComercialMapper,
 		@inject("DocumentStorageService")
 		private readonly documentStorage: DocumentStorageService,
+		@inject("TerrenoRepository")
+		private readonly terrenoRepository?: TerrenoRepository,
 	) {}
 
 	public async run(
@@ -51,6 +54,10 @@ export class RegistrarCompraGanadoUseCase {
 		}
 
 		const aretesVistos = new Set<string>();
+		const cantidadPorTerreno = new Map<
+			number,
+			{ nombre: string; capacidadMaxima: number; nuevos: number }
+		>();
 		for (const item of dto.items) {
 			const ident = item.identificador.trim();
 			const norm = ident.toUpperCase();
@@ -71,8 +78,39 @@ export class RegistrarCompraGanadoUseCase {
 				throw new RazaNotFoundError(item.razaId);
 			}
 
-			await this.ganadoAccess.obtenerTerreno(item.terrenoId, actor);
+			const terreno = await this.ganadoAccess.obtenerTerreno(
+				item.terrenoId,
+				actor,
+			);
 			await this.ganadoAccess.obtenerPropietario(item.propietarioId, actor);
+
+			if (
+				this.terrenoRepository &&
+				typeof terreno.getCapacidadMaxima === "function"
+			) {
+				const actual = cantidadPorTerreno.get(item.terrenoId);
+				if (actual) {
+					actual.nuevos++;
+				} else {
+					cantidadPorTerreno.set(item.terrenoId, {
+						nombre: terreno.getNombre(),
+						capacidadMaxima: terreno.getCapacidadMaxima(),
+						nuevos: 1,
+					});
+				}
+			}
+		}
+
+		if (this.terrenoRepository && cantidadPorTerreno.size > 0) {
+			for (const [terrenoId, info] of cantidadPorTerreno) {
+				const ocupados =
+					await this.terrenoRepository.countGanadoByRanchoId(terrenoId);
+				if (ocupados + info.nuevos > info.capacidadMaxima) {
+					throw new ValidationError(
+						`El terreno "${info.nombre}" excede su capacidad máxima (${ocupados} ocupados + ${info.nuevos} comprados > ${info.capacidadMaxima} máx.)`,
+					);
+				}
+			}
 		}
 
 		let documentoAdjuntoPath: string | null = null;

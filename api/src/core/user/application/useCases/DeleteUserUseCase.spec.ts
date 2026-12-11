@@ -38,7 +38,15 @@ describe("DeleteUserUseCase", () => {
 	it("debería lanzar UserNotFoundError si el usuario a borrar no existe", async () => {
 		mockUserRepository.findById.mockResolvedValue(null);
 
-		expect(useCase.run(999)).rejects.toThrow(UserNotFoundError);
+		await expect(useCase.run(999)).rejects.toThrow(UserNotFoundError);
+		expect(mockUserRepository.delete).not.toHaveBeenCalled();
+	});
+
+	it("impide que un administrador elimine su propia cuenta", async () => {
+		await expect(useCase.run(1, 1)).rejects.toThrow(
+			"No puedes eliminar tu propia cuenta",
+		);
+		expect(mockUserRepository.findById).not.toHaveBeenCalled();
 		expect(mockUserRepository.delete).not.toHaveBeenCalled();
 	});
 });

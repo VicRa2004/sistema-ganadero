@@ -45,6 +45,7 @@ import {
 	QrCode,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useExportar } from "@/lib/descargarArchivo";
 import { imprimirEtiquetas } from "@/lib/etiquetasQr";
 import type { GanadoDto } from "@/modules/ganado/types";
 
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/dashboard/ganado/$id")({
 });
 
 const baseApiUrl =
-	(import.meta.env.VITE_API_URL as string)?.replace("/api", "") || "";
+	(import.meta.env.VITE_API_URL as string)?.replace(/\/api\/?$/, "") || "";
 
 /** Calcula la edad legible en meses desde la fecha de nacimiento */
 function calcularEdad(fechaNacimiento: string): string {
@@ -79,6 +80,7 @@ function DetalleGanadoComponent() {
 	const { can } = usePermissions();
 	const canUpdate = can("ganado", "update");
 	const canDelete = can("ganado", "delete");
+	const { estaExportando, ejecutar: ejecutarExport } = useExportar();
 
 	const { data: ganado, isLoading, isError } = useObtenerFichaGanado(id);
 	const ganadoNumericId = ganado?.id ?? (Number(id) || 0);
@@ -170,23 +172,39 @@ function DetalleGanadoComponent() {
 
 				<div className="flex flex-wrap gap-2">
 					<Button
-						onClick={() => ganadoService.exportarFichaPdf(ganado.id)}
-						variant="outline"
-						size="sm"
-						className="gap-2 cursor-pointer text-xs sm:text-sm"
-					>
-						<FileText className="size-4" />
-						Ficha PDF
-					</Button>
-					<Button
+						disabled={estaExportando("ficha-pdf")}
 						onClick={() =>
-							sesionSanitariaService.exportarHistorialGanadoPdf(ganado.id)
+							ejecutarExport("ficha-pdf", () =>
+								ganadoService.exportarFichaPdf(ganado.id),
+							)
 						}
 						variant="outline"
 						size="sm"
 						className="gap-2 cursor-pointer text-xs sm:text-sm"
 					>
-						<FileText className="size-4" />
+						{estaExportando("ficha-pdf") ? (
+							<Loader2 className="size-4 animate-spin" />
+						) : (
+							<FileText className="size-4" />
+						)}
+						Ficha PDF
+					</Button>
+					<Button
+						disabled={estaExportando("historial-pdf")}
+						onClick={() =>
+							ejecutarExport("historial-pdf", () =>
+								sesionSanitariaService.exportarHistorialGanadoPdf(ganado.id),
+							)
+						}
+						variant="outline"
+						size="sm"
+						className="gap-2 cursor-pointer text-xs sm:text-sm"
+					>
+						{estaExportando("historial-pdf") ? (
+							<Loader2 className="size-4 animate-spin" />
+						) : (
+							<FileText className="size-4" />
+						)}
 						Historial PDF
 					</Button>
 					<Button

@@ -139,6 +139,8 @@ export function GanadoTable({
 									<img
 										src={`${baseApiUrl}${g.imagenGanado}`}
 										alt={`Ganado ${g.identificador}`}
+										loading="lazy"
+										decoding="async"
 										className="size-10 rounded-lg object-cover border border-border"
 									/>
 								) : (

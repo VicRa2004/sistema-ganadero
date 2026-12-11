@@ -1,14 +1,8 @@
-import {
-	ChevronLeft,
-	ChevronRight,
-	Loader2,
-	Pencil,
-	Plus,
-	Trash2,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { SELECT_FIELD_CLASS } from "@/components/CampoSelect";
 import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/modules/auth/hooks/usePermissions";
@@ -38,7 +32,7 @@ export function GastosSection() {
 		null,
 	);
 
-	const { data, isLoading } = useListarGastos({
+	const { data, isLoading, isError, refetch } = useListarGastos({
 		page,
 		limit: 10,
 		categoria: categoria || undefined,
@@ -77,16 +71,17 @@ export function GastosSection() {
 				)}
 			</div>
 
-			{isLoading ? (
-				<div className="flex items-center justify-center py-12 gap-2 text-muted-foreground">
-					<Loader2 className="size-4 animate-spin" />
-					Cargando gastos...
-				</div>
-			) : !data || data.data.length === 0 ? (
+			<ListaEstado
+				isLoading={isLoading}
+				isError={isError}
+				onRetry={() => void refetch()}
+			/>
+
+			{!isLoading && !isError && (!data || data.data.length === 0) ? (
 				<p className="text-sm text-muted-foreground text-center py-10 border border-dashed rounded-xl">
 					No hay gastos operativos registrados.
 				</p>
-			) : (
+			) : !isLoading && !isError && data ? (
 				<>
 					<div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
 						<table className="w-full text-sm text-left">
@@ -132,6 +127,7 @@ export function GastosSection() {
 														type="button"
 														variant="outline"
 														size="sm"
+														aria-label={`Editar gasto ${g.concepto}`}
 														onClick={() => setEditarTarget(g)}
 													>
 														<Pencil className="size-3.5" />
@@ -142,6 +138,7 @@ export function GastosSection() {
 														type="button"
 														variant="destructive"
 														size="sm"
+														aria-label={`Eliminar gasto ${g.concepto}`}
 														onClick={() => setEliminarTarget(g)}
 													>
 														<Trash2 className="size-3.5" />
@@ -165,6 +162,7 @@ export function GastosSection() {
 									type="button"
 									variant="outline"
 									size="sm"
+									aria-label="Página anterior"
 									disabled={page <= 1}
 									onClick={() => setPage((p) => Math.max(1, p - 1))}
 								>
@@ -174,6 +172,7 @@ export function GastosSection() {
 									type="button"
 									variant="outline"
 									size="sm"
+									aria-label="Página siguiente"
 									disabled={page >= data.totalPages}
 									onClick={() =>
 										setPage((p) => Math.min(data.totalPages, p + 1))
@@ -185,7 +184,7 @@ export function GastosSection() {
 						</div>
 					)}
 				</>
-			)}
+			) : null}
 
 			<GastoFormDialog open={crearOpen} onOpenChange={setCrearOpen} />
 			{editarTarget && (

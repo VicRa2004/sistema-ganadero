@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Loader2 } from "lucide-react";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { comprimirImagen } from "@/lib/comprimirImagen";
 import {
 	FormErrorAnnouncer,
 	getVisibleFieldErrors,
@@ -23,7 +24,10 @@ import { useActualizarTerreno } from "@/modules/terreno/hooks/useActualizarTerre
 import { useRegistrarTerreno } from "@/modules/terreno/hooks/useRegistrarTerreno";
 import { terrenoFormSchema } from "@/modules/terreno/schemas";
 import type { Poligono, TerrenoDto } from "@/modules/terreno/types";
-import { PoligonoEditor } from "./PoligonoEditor";
+
+const PoligonoEditor = lazy(() =>
+	import("./PoligonoEditor").then((m) => ({ default: m.PoligonoEditor })),
+);
 
 interface TerrenoFormDialogProps {
 	open: boolean;
@@ -42,13 +46,9 @@ export function TerrenoFormDialog({
 	const [poligono, setPoligono] = useState<Poligono | null>(
 		terreno?.poligono ?? null,
 	);
-	// El padre abre el diálogo cambiando `open`/`terreno`, no por handleOpenChange
-	useEffect(() => {
-		if (open) setPoligono(terreno?.poligono ?? null);
-	}, [open, terreno]);
 
 	const baseApiUrl =
-		(import.meta.env.VITE_API_URL as string)?.replace("/api", "") || "";
+		(import.meta.env.VITE_API_URL as string)?.replace(/\/api\/?$/, "") || "";
 	const [previewUrl, setPreviewUrl] = useState<string | null>(
 		terreno?.imagenTerreno ? `${baseApiUrl}${terreno.imagenTerreno}` : null,
 	);
@@ -57,18 +57,6 @@ export function TerrenoFormDialog({
 	const { mutate: actualizar, isPending: isActualizando } =
 		useActualizarTerreno(terreno?.id ?? 0);
 	const isPending = isRegistrando || isActualizando;
-
-	const handleOpenChange = (nextOpen: boolean) => {
-		if (isPending) return;
-		if (nextOpen) {
-			setImagenTerrenoFile(null);
-			setEliminarImagenTerreno(false);
-			setPreviewUrl(
-				terreno?.imagenTerreno ? `${baseApiUrl}${terreno.imagenTerreno}` : null,
-			);
-		}
-		onOpenChange(nextOpen);
-	};
 
 	const form = useForm({
 		defaultValues: {
@@ -102,6 +90,34 @@ export function TerrenoFormDialog({
 			}
 		},
 	});
+
+	// El padre abre el diálogo cambiando `open`/`terreno`, no por handleOpenChange
+	useEffect(() => {
+		if (!open) return;
+		form.reset({
+			nombre: terreno?.nombre ?? "",
+			ubicacion: terreno?.ubicacion ?? "",
+			extensionHectareas: terreno ? String(terreno.extensionHectareas) : "",
+			capacidadMaxima: terreno ? String(terreno.capacidadMaxima) : "",
+		});
+		setPoligono(terreno?.poligono ?? null);
+		setImagenTerrenoFile(null);
+		setEliminarImagenTerreno(false);
+		setPreviewUrl(
+			terreno?.imagenTerreno ? `${baseApiUrl}${terreno.imagenTerreno}` : null,
+		);
+	}, [open, terreno, form]);
+
+	useEffect(() => {
+		return () => {
+			if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+		};
+	}, [previewUrl]);
+
+	const handleOpenChange = (nextOpen: boolean) => {
+		if (isPending) return;
+		onOpenChange(nextOpen);
+	};
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
@@ -208,19 +224,28 @@ export function TerrenoFormDialog({
 							Con contorno, la extensión se calcula sola.
 						</p>
 						{open && (
-							<PoligonoEditor
-								value={poligono}
-								disabled={isPending}
-								onChange={(p) => {
-									setPoligono(p);
-									if (p) {
-										form.setFieldValue(
-											"extensionHectareas",
-											String(hectareasDePoligono(p)),
-										);
-									}
-								}}
-							/>
+							<Suspense
+								fallback={
+									<div className="h-56 rounded-lg border border-border bg-muted/40 flex items-center justify-center text-xs text-muted-foreground gap-2">
+										<Loader2 className="size-4 animate-spin" />
+										Cargando mapa...
+									</div>
+								}
+							>
+								<PoligonoEditor
+									value={poligono}
+									disabled={isPending}
+									onChange={(p) => {
+										setPoligono(p);
+										if (p) {
+											form.setFieldValue(
+												"extensionHectareas",
+												String(hectareasDePoligono(p)),
+											);
+										}
+									}}
+								/>
+							</Suspense>
 						)}
 					</div>
 
@@ -260,8 +285,9 @@ export function TerrenoFormDialog({
 									type="file"
 									accept="image/*"
 									disabled={isPending}
-									onChange={(e) => {
-										const file = e.target.files?.[0] || null;
+									onChange={async (e) => {
+										const raw = e.target.files?.[0] || null;
+										const file = raw ? await comprimirImagen(raw) : null;
 										setImagenTerrenoFile(file);
 										setEliminarImagenTerreno(false);
 										setPreviewUrl(file ? URL.createObjectURL(file) : null);

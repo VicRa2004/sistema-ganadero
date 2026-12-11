@@ -4,7 +4,6 @@ import {
 	ChevronRight,
 	Eye,
 	Layers,
-	Loader2,
 	Pencil,
 	Plus,
 	Search,
@@ -12,11 +11,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { LoteDetalleDialog } from "@/components/lote/LoteDetalleDialog";
 import { LoteFormDialog } from "@/components/lote/LoteFormDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { requireAuthAndPermission } from "@/modules/auth/guards/permissionGuard";
 import { usePermissions } from "@/modules/auth/hooks/usePermissions";
 import { useEliminarLote, useListarLotes } from "@/modules/lote/hooks/useLotes";
@@ -37,6 +38,7 @@ function LotesComponent() {
 
 	const [page, setPage] = useState(1);
 	const [busqueda, setBusqueda] = useState("");
+	const debouncedBusqueda = useDebouncedValue(busqueda);
 	const [crearOpen, setCrearOpen] = useState(false);
 	const [editarTarget, setEditarTarget] = useState<LoteOutputDto | null>(null);
 	const [detalleId, setDetalleId] = useState<number | null>(null);
@@ -44,10 +46,10 @@ function LotesComponent() {
 		null,
 	);
 
-	const { data, isLoading } = useListarLotes({
+	const { data, isLoading, isError, refetch } = useListarLotes({
 		page,
 		limit: 10,
-		nombre: busqueda.trim() || undefined,
+		nombre: debouncedBusqueda.trim() || undefined,
 	});
 	const eliminarMutation = useEliminarLote();
 
@@ -78,6 +80,7 @@ function LotesComponent() {
 			<div className="relative max-w-sm">
 				<Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
 				<Input
+					aria-label="Buscar lote por nombre"
 					placeholder="Buscar lote por nombre..."
 					value={busqueda}
 					onChange={(e) => {
@@ -88,16 +91,17 @@ function LotesComponent() {
 				/>
 			</div>
 
-			{isLoading ? (
-				<div className="flex items-center justify-center py-12 gap-2 text-muted-foreground">
-					<Loader2 className="size-4 animate-spin" />
-					Cargando lotes...
-				</div>
-			) : !data || data.data.length === 0 ? (
+			<ListaEstado
+				isLoading={isLoading}
+				isError={isError}
+				onRetry={() => void refetch()}
+			/>
+
+			{!isLoading && !isError && (!data || data.data.length === 0) ? (
 				<p className="text-sm text-muted-foreground text-center py-10 border border-dashed rounded-xl">
 					No hay lotes registrados.
 				</p>
-			) : (
+			) : !isLoading && !isError && data ? (
 				<>
 					<div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
 						<table className="w-full text-sm text-left">
@@ -145,6 +149,7 @@ function LotesComponent() {
 														type="button"
 														variant="outline"
 														size="sm"
+														aria-label={`Editar lote ${l.nombre}`}
 														onClick={() => setEditarTarget(l)}
 													>
 														<Pencil className="size-3.5" />
@@ -155,6 +160,7 @@ function LotesComponent() {
 														type="button"
 														variant="destructive"
 														size="sm"
+														aria-label={`Eliminar lote ${l.nombre}`}
 														onClick={() => setEliminarTarget(l)}
 													>
 														<Trash2 className="size-3.5" />
@@ -178,6 +184,7 @@ function LotesComponent() {
 									type="button"
 									variant="outline"
 									size="sm"
+									aria-label="Página anterior"
 									disabled={page <= 1}
 									onClick={() => setPage((p) => Math.max(1, p - 1))}
 								>
@@ -187,6 +194,7 @@ function LotesComponent() {
 									type="button"
 									variant="outline"
 									size="sm"
+									aria-label="Página siguiente"
 									disabled={page >= data.totalPages}
 									onClick={() =>
 										setPage((p) => Math.min(data.totalPages, p + 1))
@@ -198,7 +206,7 @@ function LotesComponent() {
 						</div>
 					)}
 				</>
-			)}
+			) : null}
 
 			<LoteFormDialog open={crearOpen} onOpenChange={setCrearOpen} />
 			{editarTarget && (

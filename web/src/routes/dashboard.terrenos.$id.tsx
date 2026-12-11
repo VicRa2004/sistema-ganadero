@@ -10,7 +10,10 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+	AlertTriangle,
 	ArrowLeft,
+	CheckCircle2,
+	Info,
 	Pencil,
 	Warehouse,
 	MapPin,
@@ -248,17 +251,20 @@ function DetalleTerrenoComponent() {
 							/>
 						</div>
 						{ocupacionPorcentaje >= 90 ? (
-							<p className="text-xs text-rose-500 font-medium text-left">
-								⚠️ El terreno está al límite de su capacidad máxima permitida.
+							<p className="text-xs text-rose-500 font-medium text-left flex items-center gap-1.5">
+								<AlertTriangle className="size-3.5 shrink-0" />
+								El terreno está al límite de su capacidad máxima permitida.
 								Evita ingresar más ganado.
 							</p>
 						) : ocupacionPorcentaje >= 70 ? (
-							<p className="text-xs text-amber-500 font-medium text-left">
-								💡 La capacidad se está acercando al límite recomendado.
+							<p className="text-xs text-amber-500 font-medium text-left flex items-center gap-1.5">
+								<Info className="size-3.5 shrink-0" />
+								La capacidad se está acercando al límite recomendado.
 							</p>
 						) : (
-							<p className="text-xs text-emerald-500 font-medium text-left">
-								✅ Capacidad adecuada. Hay suficiente espacio disponible.
+							<p className="text-xs text-emerald-500 font-medium text-left flex items-center gap-1.5">
+								<CheckCircle2 className="size-3.5 shrink-0" />
+								Capacidad adecuada. Hay suficiente espacio disponible.
 							</p>
 						)}
 					</div>

@@ -1,5 +1,7 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { CommandPalette } from "@/components/CommandPalette";
+import { OfflineStatusButton } from "@/components/OfflineStatusButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,30 +29,9 @@ import {
 	UserRound,
 	ChevronDown,
 } from "lucide-react";
+import { useTheme } from "@/lib/useTheme";
 import { cn } from "@/lib/utils";
 import { ALLOW_PUBLIC_REGISTER } from "@/config/features";
-
-type Theme = "light" | "dark";
-
-function useTheme() {
-	const [theme, setTheme] = useState<Theme>(() =>
-		document.documentElement.classList.contains("dark") ? "dark" : "light",
-	);
-
-	useEffect(() => {
-		document.documentElement.classList.toggle("dark", theme === "dark");
-		try {
-			localStorage.setItem("theme", theme);
-		} catch {
-			// almacenamiento bloqueado: el tema solo dura esta sesión
-		}
-	}, [theme]);
-
-	return {
-		theme,
-		toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
-	};
-}
 
 export function Navbar() {
 	const user = useAuthStore((state) => state.user);
@@ -128,6 +109,8 @@ export function Navbar() {
 
 						{/* Derecha */}
 						<div className="flex items-center gap-1 sm:gap-2 shrink-0">
+							{isAuthenticated && <CommandPalette />}
+							{isAuthenticated && <OfflineStatusButton />}
 							{canSearch && (
 								<>
 									<Button
@@ -148,7 +131,7 @@ export function Navbar() {
 												type="search"
 												aria-label="Buscar ganado por arete"
 												placeholder="Buscar arete..."
-												className="h-9 w-36 md:w-52 pl-8 text-sm"
+												className="h-9 w-36 md:w-44 pl-8 text-sm"
 											/>
 										</form>
 									</search>

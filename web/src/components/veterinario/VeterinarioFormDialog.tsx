@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Loader2 } from "lucide-react";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -66,6 +67,16 @@ export function VeterinarioFormDialog({
 			}
 		},
 	});
+
+	useEffect(() => {
+		if (!open) return;
+		form.reset({
+			nombre: veterinario?.nombre ?? "",
+			telefono: veterinario?.telefono ?? "",
+			cedulaProfesional: veterinario?.cedulaProfesional ?? "",
+			especialidad: veterinario?.especialidad ?? "",
+		});
+	}, [open, veterinario, form]);
 
 	return (
 		<Dialog

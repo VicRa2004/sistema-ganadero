@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Loader2 } from "lucide-react";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { comprimirImagen } from "@/lib/comprimirImagen";
 import {
 	FormErrorAnnouncer,
 	getVisibleFieldErrors,
@@ -39,7 +40,7 @@ export function PropietarioFormDialog({
 	const [eliminarImagenMarca, setEliminarImagenMarca] = useState(false);
 
 	const baseApiUrl =
-		(import.meta.env.VITE_API_URL as string)?.replace("/api", "") || "";
+		(import.meta.env.VITE_API_URL as string)?.replace(/\/api\/?$/, "") || "";
 	const [previewUrl, setPreviewUrl] = useState<string | null>(
 		propietario?.imagenMarca ? `${baseApiUrl}${propietario.imagenMarca}` : null,
 	);
@@ -49,20 +50,6 @@ export function PropietarioFormDialog({
 	const { mutate: actualizar, isPending: isActualizando } =
 		useActualizarPropietario(propietario?.id ?? 0);
 	const isPending = isRegistrando || isActualizando;
-
-	const handleOpenChange = (nextOpen: boolean) => {
-		if (isPending) return;
-		if (nextOpen) {
-			setImagenMarcaFile(null);
-			setEliminarImagenMarca(false);
-			setPreviewUrl(
-				propietario?.imagenMarca
-					? `${baseApiUrl}${propietario.imagenMarca}`
-					: null,
-			);
-		}
-		onOpenChange(nextOpen);
-	};
 
 	const form = useForm({
 		defaultValues: {
@@ -91,6 +78,34 @@ export function PropietarioFormDialog({
 			}
 		},
 	});
+
+	// Sincroniza campos y vista previa cada vez que el padre abre el diálogo o cambia el propietario
+	useEffect(() => {
+		if (!open) return;
+		form.reset({
+			nombre: propietario?.nombre ?? "",
+			telefono: propietario?.telefono ?? "",
+			correo: propietario?.correo ?? "",
+		});
+		setImagenMarcaFile(null);
+		setEliminarImagenMarca(false);
+		setPreviewUrl(
+			propietario?.imagenMarca
+				? `${baseApiUrl}${propietario.imagenMarca}`
+				: null,
+		);
+	}, [open, propietario, form]);
+
+	useEffect(() => {
+		return () => {
+			if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+		};
+	}, [previewUrl]);
+
+	const handleOpenChange = (nextOpen: boolean) => {
+		if (isPending) return;
+		onOpenChange(nextOpen);
+	};
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
@@ -203,8 +218,9 @@ export function PropietarioFormDialog({
 									type="file"
 									accept="image/*"
 									disabled={isPending}
-									onChange={(e) => {
-										const file = e.target.files?.[0] || null;
+									onChange={async (e) => {
+										const raw = e.target.files?.[0] || null;
+										const file = raw ? await comprimirImagen(raw) : null;
 										setImagenMarcaFile(file);
 										setEliminarImagenMarca(false);
 										setPreviewUrl(file ? URL.createObjectURL(file) : null);

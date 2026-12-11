@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import L from "leaflet";
 import { Map as MapIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -48,8 +49,16 @@ function textoEstado(t: RotacionTerrenoDto): string {
 		: `Descansa hace ${dias}`;
 }
 
-function Mapa({ terrenos }: { terrenos: RotacionTerrenoDto[] }) {
+function Mapa({
+	terrenos,
+	onSelect,
+}: {
+	terrenos: RotacionTerrenoDto[];
+	onSelect: (id: number) => void;
+}) {
 	const contenedor = useRef<HTMLDivElement>(null);
+	const onSelectRef = useRef(onSelect);
+	onSelectRef.current = onSelect;
 
 	useEffect(() => {
 		if (!contenedor.current) return;
@@ -64,6 +73,7 @@ function Mapa({ terrenos }: { terrenos: RotacionTerrenoDto[] }) {
 				className: NIVELES[nivelOcupacion(t)].clase,
 			})
 				.bindTooltip(info)
+				.on("click", () => onSelectRef.current(t.id))
 				.addTo(grupo);
 		}
 		if (grupo.getLayers().length > 0)
@@ -85,6 +95,7 @@ function Mapa({ terrenos }: { terrenos: RotacionTerrenoDto[] }) {
 
 /** Mapa de ocupación y tabla de rotación: días que cada potrero lleva ocupado o en descanso. */
 export function MapaRotacionTerrenos() {
+	const navigate = useNavigate();
 	const { data, isLoading, isError } = useRotacionTerrenos();
 	const conPoligono = data?.some((t) => t.poligono) ?? false;
 
@@ -105,7 +116,17 @@ export function MapaRotacionTerrenos() {
 						No se pudo cargar la rotación.
 					</p>
 				)}
-				{data && conPoligono && <Mapa terrenos={data} />}
+				{data && conPoligono && (
+					<Mapa
+						terrenos={data}
+						onSelect={(id) =>
+							navigate({
+								to: "/dashboard/terrenos/$id",
+								params: { id: String(id) },
+							})
+						}
+					/>
+				)}
 				{data && !conPoligono && data.length > 0 && (
 					<p className="text-sm text-muted-foreground">
 						Traza el contorno de un terreno al editarlo para verlo en el mapa.
@@ -153,7 +174,9 @@ export function MapaRotacionTerrenos() {
 													{t.cabezas}/{t.capacidadMaxima}
 												</td>
 												<td className="py-2">
-													{(t.cabezas / t.extensionHectareas).toFixed(2)}
+													{t.extensionHectareas > 0
+														? (t.cabezas / t.extensionHectareas).toFixed(2)
+														: "—"}
 												</td>
 											</tr>
 										);

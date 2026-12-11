@@ -21,5 +21,6 @@ export function useUserPermissions() {
 		queryFn: () => fetchAndSyncUserPermissions(userId as number),
 		enabled: isAuthenticated && typeof userId === "number" && userId > 0,
 		staleTime: 1000 * 60, // Refresco vivo máximo cada 60s
+		refetchOnWindowFocus: true,
 	});
 }

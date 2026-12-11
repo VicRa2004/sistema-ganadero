@@ -9,6 +9,8 @@ import {
 	Plus,
 	Trash2,
 } from "lucide-react";
+import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { EventoReproductivoFormDialog } from "@/components/reproduccion/EventoReproductivoFormDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +32,7 @@ import {
 } from "@/modules/reproduccion/hooks/useReproduccion";
 import {
 	TIPO_EVENTO_LABELS,
+	type EventoReproductivoDto,
 	type TipoEventoReproductivo,
 } from "@/modules/reproduccion/types";
 
@@ -48,6 +51,8 @@ function ReproduccionPage() {
 	const [page, setPage] = useState(1);
 	const [tipoFiltro, setTipoFiltro] = useState<TipoEventoReproductivo | "">("");
 	const [openDialog, setOpenDialog] = useState(false);
+	const [eliminarTarget, setEliminarTarget] =
+		useState<EventoReproductivoDto | null>(null);
 
 	const indicadoresQuery = useIndicadoresReproductivos();
 	const eventosQuery = useListarEventosReproductivos({
@@ -62,7 +67,7 @@ function ReproduccionPage() {
 	const totalPages = eventosQuery.data?.totalPages ?? 1;
 
 	return (
-		<div className="space-y-6 animate-fade-in">
+		<div className="space-y-6 py-6 animate-fade-in">
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 				<div>
 					<h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
@@ -241,6 +246,12 @@ function ReproduccionPage() {
 							<Loader2 className="size-4 animate-spin" />
 							Cargando eventos...
 						</div>
+					) : eventosQuery.isError ? (
+						<ListaEstado
+							isLoading={false}
+							isError={true}
+							onRetry={() => void eventosQuery.refetch()}
+						/>
 					) : eventos.length === 0 ? (
 						<p className="text-sm text-muted-foreground py-6 text-center">
 							No hay eventos reproductivos registrados.
@@ -335,7 +346,7 @@ function ReproduccionPage() {
 														variant="ghost"
 														size="icon-sm"
 														aria-label="Eliminar evento"
-														onClick={() => eliminar.mutate(ev.id)}
+														onClick={() => setEliminarTarget(ev)}
 													>
 														<Trash2 className="size-4 text-destructive" />
 													</Button>
@@ -377,6 +388,26 @@ function ReproduccionPage() {
 			<EventoReproductivoFormDialog
 				open={openDialog}
 				onOpenChange={setOpenDialog}
+			/>
+
+			<ConfirmarDialog
+				open={!!eliminarTarget}
+				onOpenChange={(open) => {
+					if (!open) setEliminarTarget(null);
+				}}
+				titulo="Eliminar evento reproductivo"
+				descripcion={
+					eliminarTarget
+						? `¿Seguro que deseas eliminar el evento "${TIPO_EVENTO_LABELS[eliminarTarget.tipo]}" de ${eliminarTarget.hembraIdentificador}?`
+						: ""
+				}
+				isPending={eliminar.isPending}
+				onConfirm={() => {
+					if (!eliminarTarget) return;
+					eliminar.mutate(eliminarTarget.id, {
+						onSuccess: () => setEliminarTarget(null),
+					});
+				}}
 			/>
 		</div>
 	);

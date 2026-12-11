@@ -6,6 +6,7 @@ import { RacionFormDialog } from "@/components/alimentacion/RacionFormDialog";
 import { RegistrarSuministroDialog } from "@/components/alimentacion/RegistrarSuministroDialog";
 import { SuministrosTable } from "@/components/alimentacion/SuministrosTable";
 import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireAuthAndPermission } from "@/modules/auth/guards/permissionGuard";
@@ -40,9 +41,18 @@ function AlimentacionComponent() {
 		null,
 	);
 
-	const { data: autonomia = [], isLoading: loadingAutonomia } =
-		useObtenerAutonomiaAlimento();
-	const { data: racionesData, isLoading: loadingRaciones } = useListarRaciones({
+	const {
+		data: autonomia = [],
+		isLoading: loadingAutonomia,
+		isError: errorAutonomia,
+		refetch: refetchAutonomia,
+	} = useObtenerAutonomiaAlimento();
+	const {
+		data: racionesData,
+		isLoading: loadingRaciones,
+		isError: errorRaciones,
+		refetch: refetchRaciones,
+	} = useListarRaciones({
 		page: 1,
 		limit: 50,
 	});
@@ -80,6 +90,12 @@ function AlimentacionComponent() {
 						<Loader2 className="size-4 animate-spin" />
 						Calculando autonomía...
 					</div>
+				) : errorAutonomia ? (
+					<ListaEstado
+						isLoading={false}
+						isError={true}
+						onRetry={() => void refetchAutonomia()}
+					/>
 				) : (
 					<AutonomiaCards items={autonomia} />
 				)}
@@ -92,6 +108,12 @@ function AlimentacionComponent() {
 						<Loader2 className="size-4 animate-spin" />
 						Cargando raciones...
 					</div>
+				) : errorRaciones ? (
+					<ListaEstado
+						isLoading={false}
+						isError={true}
+						onRetry={() => void refetchRaciones()}
+					/>
 				) : !racionesData || racionesData.data.length === 0 ? (
 					<p className="text-sm text-muted-foreground text-center py-8 border border-dashed rounded-xl">
 						No hay raciones registradas todavía.
@@ -148,6 +170,7 @@ function AlimentacionComponent() {
 														type="button"
 														variant="outline"
 														size="sm"
+														aria-label={`Editar ración ${r.nombre}`}
 														onClick={() => setEditarTarget(r)}
 													>
 														<Pencil className="size-3.5" />
@@ -158,6 +181,7 @@ function AlimentacionComponent() {
 														type="button"
 														variant="destructive"
 														size="sm"
+														aria-label={`Eliminar ración ${r.nombre}`}
 														onClick={() => setEliminarTarget(r)}
 													>
 														<Trash2 className="size-3.5" />

@@ -9,6 +9,7 @@ import { sincronizarCola } from "@/config/colaOffline";
 import { queryClient } from "@/config/query";
 import { iniciarMonitoreo } from "@/config/monitoreo";
 import { NotFound, RouteError } from "@/components/RouteError";
+import { useTheme } from "@/lib/useTheme";
 import { useAuthStore } from "@/modules/auth/store/authStore";
 import { restoreSession } from "@/modules/auth/services/restoreSession";
 import "./index.css";
@@ -41,14 +42,17 @@ const router = createRouter({
 // Debe coincidir con public/sw.js
 const CACHE_API = "ganadero-api";
 
-// Al perder el access token (refresh fallido, logout) se va a /login sin recargar la página
+// Al perder el access token (refresh fallido, logout) se limpia la caché y se va a /login
 useAuthStore.subscribe((state, prev) => {
 	if (prev.accessToken && !state.accessToken) {
+		queryClient.clear();
 		router.navigate({ to: "/login" });
 		// La caché de lectura offline guarda datos del usuario: no se deja en el dispositivo
 		if (!state.user) window.caches?.delete(CACHE_API);
 	}
-	if (!prev.accessToken && state.accessToken) sincronizarCola(api);
+	if ((!prev.accessToken || !prev.user) && state.accessToken && state.user) {
+		sincronizarCola(api);
+	}
 });
 
 window.addEventListener("online", () => sincronizarCola(api));
@@ -62,20 +66,24 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-// Para que el Router reaccione dinámicamente a cambios de estado en Zustand
+// Para que el Router y Toaster reaccionen dinámicamente a cambios de estado
 function App() {
 	const auth = useAuthStore();
+	const { theme } = useTheme();
 	return (
-		<RouterProvider
-			router={router}
-			context={{
-				auth: {
-					isAuthenticated: !!auth.accessToken,
-					accessToken: auth.accessToken,
-					user: auth.user,
-				},
-			}}
-		/>
+		<>
+			<RouterProvider
+				router={router}
+				context={{
+					auth: {
+						isAuthenticated: !!auth.accessToken,
+						accessToken: auth.accessToken,
+						user: auth.user,
+					},
+				}}
+			/>
+			<Toaster richColors closeButton theme={theme} />
+		</>
 	);
 }
 
@@ -90,7 +98,6 @@ if (rootElement && !rootElement.innerHTML) {
 				<ErrorBoundary>
 					<QueryClientProvider client={queryClient}>
 						<App />
-						<Toaster richColors closeButton />
 					</QueryClientProvider>
 				</ErrorBoundary>
 			</StrictMode>,

@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useExportar } from "@/lib/descargarArchivo";
 import {
 	Activity,
 	Calendar,
@@ -49,13 +52,23 @@ export function SesionesSanitariasTable() {
 
 	const [registrarOpen, setRegistrarOpen] = useState(false);
 	const [detalleSesionId, setDetalleSesionId] = useState<number | null>(null);
+	const [eliminarTarget, setEliminarTarget] = useState<{
+		id: number;
+		descripcion: string;
+	} | null>(null);
+	const { estaExportando, ejecutar: ejecutarExport } = useExportar();
 
 	const { can } = usePermissions();
 	const canCreate = can("sesiones-sanitarias", "create");
 	const canUpdate = can("sesiones-sanitarias", "update");
 	const canDelete = can("sesiones-sanitarias", "delete");
 
-	const { data: pagination, isLoading } = useListarSesionesSanitarias({
+	const {
+		data: pagination,
+		isLoading,
+		isError,
+		refetch,
+	} = useListarSesionesSanitarias({
 		page,
 		limit: 10,
 		busqueda: busqueda || undefined,
@@ -76,16 +89,6 @@ export function SesionesSanitariasTable() {
 		setPage(1);
 	};
 
-	const handleEliminar = async (id: number, descripcion: string) => {
-		if (
-			window.confirm(
-				`¿Está seguro de eliminar la sesión sanitaria "${descripcion}"?`,
-			)
-		) {
-			await eliminarMutation.mutateAsync(id);
-		}
-	};
-
 	const sesiones = pagination?.data ?? [];
 	const totalPages = pagination?.totalPages ?? 1;
 
@@ -94,10 +97,10 @@ export function SesionesSanitariasTable() {
 			{/* Encabezado y botón de acción */}
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-4 rounded-xl border border-border shadow-sm">
 				<div>
-					<h2 className="text-lg font-bold flex items-center gap-2 text-foreground">
+					<h1 className="text-lg font-bold flex items-center gap-2 text-foreground">
 						<Activity className="size-5 text-primary" />
 						Sesiones Sanitarias
-					</h2>
+					</h1>
 					<p className="text-xs text-muted-foreground">
 						Campañas de vacunación, desparasitación y chequeos masivos aplicados
 						al ganado.
@@ -109,38 +112,52 @@ export function SesionesSanitariasTable() {
 						type="button"
 						variant="outline"
 						size="sm"
+						disabled={estaExportando("csv")}
 						onClick={() =>
-							sesionSanitariaService.exportarCsv({
-								busqueda: busqueda || undefined,
-								veterinarioId: veterinarioFilter
-									? Number(veterinarioFilter)
-									: undefined,
-								insumoId: insumoFilter ? Number(insumoFilter) : undefined,
-								estado: estadoFilter || undefined,
-							})
+							ejecutarExport("csv", () =>
+								sesionSanitariaService.exportarCsv({
+									busqueda: busqueda || undefined,
+									veterinarioId: veterinarioFilter
+										? Number(veterinarioFilter)
+										: undefined,
+									insumoId: insumoFilter ? Number(insumoFilter) : undefined,
+									estado: estadoFilter || undefined,
+								}),
+							)
 						}
 						className="gap-1.5 cursor-pointer"
 					>
-						<Download className="size-4" />
+						{estaExportando("csv") ? (
+							<Loader2 className="size-4 animate-spin" />
+						) : (
+							<Download className="size-4" />
+						)}
 						CSV
 					</Button>
 					<Button
 						type="button"
 						variant="outline"
 						size="sm"
+						disabled={estaExportando("pdf")}
 						onClick={() =>
-							sesionSanitariaService.exportarPdf({
-								busqueda: busqueda || undefined,
-								veterinarioId: veterinarioFilter
-									? Number(veterinarioFilter)
-									: undefined,
-								insumoId: insumoFilter ? Number(insumoFilter) : undefined,
-								estado: estadoFilter || undefined,
-							})
+							ejecutarExport("pdf", () =>
+								sesionSanitariaService.exportarPdf({
+									busqueda: busqueda || undefined,
+									veterinarioId: veterinarioFilter
+										? Number(veterinarioFilter)
+										: undefined,
+									insumoId: insumoFilter ? Number(insumoFilter) : undefined,
+									estado: estadoFilter || undefined,
+								}),
+							)
 						}
 						className="gap-1.5 cursor-pointer"
 					>
-						<FileText className="size-4" />
+						{estaExportando("pdf") ? (
+							<Loader2 className="size-4 animate-spin" />
+						) : (
+							<FileText className="size-4" />
+						)}
 						PDF
 					</Button>
 					{canCreate && (
@@ -244,6 +261,14 @@ export function SesionesSanitariasTable() {
 					<div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2">
 						<Loader2 className="size-8 animate-spin text-primary" />
 						<span className="text-sm">Cargando sesiones sanitarias...</span>
+					</div>
+				) : isError ? (
+					<div className="p-6">
+						<ListaEstado
+							isLoading={false}
+							isError={true}
+							onRetry={() => void refetch()}
+						/>
 					</div>
 				) : sesiones.length === 0 ? (
 					<div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2 text-center">
@@ -363,6 +388,7 @@ export function SesionesSanitariasTable() {
 															disabled={cancelarMutation.isPending}
 															className="h-8 w-8 p-0 text-amber-600 cursor-pointer"
 															title="Cancelar sesión programada"
+															aria-label={`Cancelar sesión ${s.descripcion}`}
 														>
 															<XCircle className="size-3.5" />
 														</Button>
@@ -373,9 +399,15 @@ export function SesionesSanitariasTable() {
 													<Button
 														variant="ghost"
 														size="sm"
-														onClick={() => handleEliminar(s.id, s.descripcion)}
+														onClick={() =>
+															setEliminarTarget({
+																id: s.id,
+																descripcion: s.descripcion,
+															})
+														}
 														className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 cursor-pointer"
 														title="Eliminar sesión sanitaria"
+														aria-label={`Eliminar sesión ${s.descripcion}`}
 													>
 														<Trash2 className="size-3.5" />
 													</Button>
@@ -433,6 +465,30 @@ export function SesionesSanitariasTable() {
 				open={detalleSesionId !== null}
 				onOpenChange={(open) => {
 					if (!open) setDetalleSesionId(null);
+				}}
+			/>
+
+			<ConfirmarDialog
+				open={eliminarTarget !== null}
+				onOpenChange={(open) => {
+					if (!open) setEliminarTarget(null);
+				}}
+				titulo="Eliminar sesión sanitaria"
+				descripcion={
+					<>
+						¿Deseas eliminar la sesión{" "}
+						<strong className="text-foreground">
+							{eliminarTarget?.descripcion}
+						</strong>
+						? Esta acción no se puede deshacer.
+					</>
+				}
+				isPending={eliminarMutation.isPending}
+				onConfirm={() => {
+					if (!eliminarTarget) return;
+					eliminarMutation.mutate(eliminarTarget.id, {
+						onSuccess: () => setEliminarTarget(null),
+					});
 				}}
 			/>
 		</div>

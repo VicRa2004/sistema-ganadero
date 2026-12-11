@@ -7,6 +7,8 @@ import { useObtenerInsumosCriticos } from "@/modules/inventario-insumos/hooks/us
 import { InsumosTable } from "@/components/insumo/InsumosTable";
 import { InsumoFormDialog } from "@/components/insumo/InsumoFormDialog";
 import { insumoService } from "@/modules/inventario-insumos/services/insumoService";
+import { useExportar } from "@/lib/descargarArchivo";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -39,23 +41,34 @@ function InsumosPage() {
 	const [page, setPage] = useState(1);
 	const limit = 10;
 	const [searchTerm, setSearchTerm] = useState("");
+	const debouncedSearch = useDebouncedValue(searchTerm);
 	const [selectedTipo, setSelectedTipo] = useState<string>("");
 	const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 	const [isAlertDismissed, setIsAlertDismissed] = useState(false);
+	const { estaExportando, ejecutar: ejecutarExport } = useExportar();
 
 	const {
 		data: paginatedResponse,
 		isLoading,
 		isError,
 		refetch,
-	} = useListarInsumos(page, limit, searchTerm, selectedTipo || undefined);
+	} = useListarInsumos(page, limit, debouncedSearch, selectedTipo || undefined);
 
 	const { data: insumosCriticos } = useObtenerInsumosCriticos();
+	const { data: medicamentosResumen } = useListarInsumos(
+		1,
+		1,
+		undefined,
+		"MEDICAMENTO",
+	);
+	const { data: vacunasResumen } = useListarInsumos(1, 1, undefined, "VACUNA");
 
 	const insumos = paginatedResponse?.data ?? [];
 	const totalPages = paginatedResponse?.totalPages ?? 1;
 	const totalItems = paginatedResponse?.totalItems ?? 0;
 	const criticosCount = insumosCriticos?.length ?? 0;
+	const medicamentosTotal = medicamentosResumen?.totalItems ?? 0;
+	const vacunasTotal = vacunasResumen?.totalItems ?? 0;
 
 	return (
 		<div className="space-y-6 py-6">
@@ -76,30 +89,44 @@ function InsumosPage() {
 						type="button"
 						variant="outline"
 						size="sm"
+						disabled={estaExportando("csv")}
 						onClick={() =>
-							insumoService.exportarCsv(
-								searchTerm || undefined,
-								selectedTipo || undefined,
+							ejecutarExport("csv", () =>
+								insumoService.exportarCsv(
+									debouncedSearch || undefined,
+									selectedTipo || undefined,
+								),
 							)
 						}
 						className="cursor-pointer gap-1.5"
 					>
-						<Download className="h-4 w-4" />
+						{estaExportando("csv") ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<Download className="h-4 w-4" />
+						)}
 						CSV
 					</Button>
 					<Button
 						type="button"
 						variant="outline"
 						size="sm"
+						disabled={estaExportando("pdf")}
 						onClick={() =>
-							insumoService.exportarPdf(
-								searchTerm || undefined,
-								selectedTipo || undefined,
+							ejecutarExport("pdf", () =>
+								insumoService.exportarPdf(
+									debouncedSearch || undefined,
+									selectedTipo || undefined,
+								),
 							)
 						}
 						className="cursor-pointer gap-1.5"
 					>
-						<FileText className="h-4 w-4" />
+						{estaExportando("pdf") ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<FileText className="h-4 w-4" />
+						)}
 						PDF
 					</Button>
 					{canCreate && (
@@ -158,7 +185,7 @@ function InsumosPage() {
 								Medicamentos
 							</p>
 							<h3 className="text-xl font-bold text-foreground">
-								{insumos.filter((i) => i.tipo === "MEDICAMENTO").length}
+								{medicamentosTotal}
 							</h3>
 						</div>
 					</div>
@@ -174,7 +201,7 @@ function InsumosPage() {
 								Vacunas
 							</p>
 							<h3 className="text-xl font-bold text-foreground">
-								{insumos.filter((i) => i.tipo === "VACUNA").length}
+								{vacunasTotal}
 							</h3>
 						</div>
 					</div>
@@ -214,6 +241,7 @@ function InsumosPage() {
 					<Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
 					<Input
 						type="text"
+						aria-label="Buscar insumo por nombre"
 						placeholder="Buscar por nombre de insumo..."
 						value={searchTerm}
 						onChange={(e) => {
@@ -225,6 +253,7 @@ function InsumosPage() {
 				</div>
 
 				<select
+					aria-label="Filtrar por tipo de insumo"
 					value={selectedTipo}
 					onChange={(e) => {
 						setSelectedTipo(e.target.value);

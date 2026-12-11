@@ -36,8 +36,7 @@ export function Input({
 		if (type === "number") {
 			if (!isControlKey) {
 				const isDigit = /^\d$/.test(e.key);
-				const isDecimalSeparator =
-					(e.key === "." || e.key === ",") && allowDecimals;
+				const isDecimalSeparator = e.key === "." && allowDecimals;
 				const isNegativeSign = e.key === "-" && allowNegative;
 
 				// Si la tecla no es un dígito, separador decimal válido o signo negativo válido -> bloquear
@@ -46,10 +45,10 @@ export function Input({
 					return;
 				}
 
-				// Evitar duplicar punto decimal o coma
+				// Evitar duplicar punto decimal
 				if (isDecimalSeparator) {
 					const val = e.currentTarget.value;
-					if (val.includes(".") || val.includes(",")) {
+					if (val.includes(".")) {
 						e.preventDefault();
 						return;
 					}
@@ -79,33 +78,65 @@ export function Input({
 		}
 	};
 
+	const asignarValorControlado = (
+		target: HTMLInputElement,
+		nuevoValor: string,
+	) => {
+		const setter = Object.getOwnPropertyDescriptor(
+			HTMLInputElement.prototype,
+			"value",
+		)?.set;
+		if (setter) {
+			setter.call(target, nuevoValor);
+		} else {
+			target.value = nuevoValor;
+		}
+		target.dispatchEvent(new Event("input", { bubbles: true }));
+	};
+
 	const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
 		if (type === "number") {
 			const pastedText = e.clipboardData.getData("text");
-			let sanitized = pastedText;
-			if (!allowDecimals) {
-				sanitized = sanitized.replace(/[^0-9]/g, "");
-			} else {
-				sanitized = sanitized.replace(/[^0-9.]/g, "");
+			const trimmed = pastedText.trim();
+			// Si contiene coma y punto (ej. "1,234.56"), la coma es separador de miles; si solo hay coma, se trata como decimal
+			const normalized =
+				trimmed.includes(".") && trimmed.includes(",")
+					? trimmed.replace(/,/g, "")
+					: trimmed.replace(/,/g, ".");
+			const esNegativo = allowNegative && normalized.startsWith("-");
+			const sinSigno = normalized.replace(/-/g, "");
+			let sanitized = allowDecimals
+				? sinSigno.replace(/[^0-9.]/g, "")
+				: sinSigno.replace(/[^0-9]/g, "");
+			if (allowDecimals) {
 				const parts = sanitized.split(".");
 				if (parts.length > 2) {
 					sanitized = `${parts[0]}.${parts.slice(1).join("")}`;
 				}
 			}
-			if (!allowNegative) {
-				sanitized = sanitized.replace(/-/g, "");
+			if (esNegativo) {
+				sanitized = `-${sanitized}`;
 			}
 			if (sanitized !== pastedText) {
 				e.preventDefault();
 				const target = e.currentTarget;
-				const start = target.selectionStart ?? 0;
-				const end = target.selectionEnd ?? 0;
+				const start = target.selectionStart ?? target.value.length;
+				const end = target.selectionEnd ?? target.value.length;
 				const val = target.value;
 				const newVal = val.slice(0, start) + sanitized + val.slice(end);
-				target.value = newVal;
-
-				const event = new Event("input", { bubbles: true });
-				target.dispatchEvent(event);
+				asignarValorControlado(target, newVal);
+			}
+		} else if (type === "tel") {
+			const pastedText = e.clipboardData.getData("text");
+			const sanitized = pastedText.replace(/[^\d+\-()\s]/g, "").trim();
+			if (sanitized !== pastedText) {
+				e.preventDefault();
+				const target = e.currentTarget;
+				const start = target.selectionStart ?? target.value.length;
+				const end = target.selectionEnd ?? target.value.length;
+				const val = target.value;
+				const newVal = val.slice(0, start) + sanitized + val.slice(end);
+				asignarValorControlado(target, newVal);
 			}
 		}
 		if (onPaste) {
@@ -122,9 +153,20 @@ export function Input({
 		}
 	};
 
+	const defaultInputMode =
+		props.inputMode ??
+		(type === "number"
+			? allowDecimals
+				? "decimal"
+				: "numeric"
+			: type === "tel"
+				? "tel"
+				: undefined);
+
 	return (
 		<input
 			type={type}
+			inputMode={defaultInputMode}
 			className={cn(
 				"flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
 				className,

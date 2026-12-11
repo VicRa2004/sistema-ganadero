@@ -13,23 +13,91 @@ const ENCOLABLES =
 
 const CLAVE = "cola-offline";
 
-interface Pendiente {
+export const RESPUESTA_ENCOLADA = { __encoladoOffline: true } as const;
+
+export function esRespuestaEncolada(data: unknown): boolean {
+	return (
+		typeof data === "object" &&
+		data !== null &&
+		"__encoladoOffline" in data &&
+		(data as { __encoladoOffline?: unknown }).__encoladoOffline === true
+	);
+}
+
+export interface PendienteOffline {
 	id: string;
 	usuarioId: number;
 	method: string;
 	url: string;
 	data: unknown;
+	creadoEn?: string;
 }
 
-const leer = (): Pendiente[] => {
+const listeners = new Set<() => void>();
+let snapshotCache: PendienteOffline[] = [];
+
+const leerRaw = (): PendienteOffline[] => {
 	try {
 		return JSON.parse(localStorage.getItem(CLAVE) ?? "[]");
 	} catch {
 		return [];
 	}
 };
-const guardar = (cola: Pendiente[]) =>
+
+const notificar = () => {
+	snapshotCache = leerRaw();
+	for (const listener of listeners) listener();
+};
+
+const guardar = (cola: PendienteOffline[]) => {
 	localStorage.setItem(CLAVE, JSON.stringify(cola));
+	notificar();
+};
+
+export function suscribirCola(listener: () => void): () => void {
+	listeners.add(listener);
+	const onStorage = (e: StorageEvent) => {
+		if (e.key === CLAVE) notificar();
+	};
+	if (typeof window !== "undefined") {
+		window.addEventListener("storage", onStorage);
+	}
+	return () => {
+		listeners.delete(listener);
+		if (typeof window !== "undefined") {
+			window.removeEventListener("storage", onStorage);
+		}
+	};
+}
+
+export function obtenerPendientesSnapshot(): PendienteOffline[] {
+	const raw = localStorage.getItem(CLAVE) ?? "[]";
+	if (JSON.stringify(snapshotCache) !== raw) {
+		snapshotCache = leerRaw();
+	}
+	return snapshotCache;
+}
+
+export function descartarPendiente(id: string): void {
+	guardar(leerRaw().filter((x) => x.id !== id));
+}
+
+export function describirPendiente(p: PendienteOffline): string {
+	if (/ganado\/\d+\/pesajes$/.test(p.url)) {
+		const peso = (p.data as { peso?: number } | null)?.peso;
+		return peso !== undefined ? `Pesaje (${peso} kg)` : "Registro de pesaje";
+	}
+	if (/ganado\/\d+\/traslados$/.test(p.url)) {
+		return "Traslado de ganado";
+	}
+	if (/tratamientos-medicos\/aplicacion$/.test(p.url)) {
+		return "Aplicación de dosis diaria";
+	}
+	if (/tratamientos-medicos$/.test(p.url)) {
+		return "Nuevo tratamiento médico";
+	}
+	return p.url;
+}
 
 export function esEncolable(config: AxiosRequestConfig): boolean {
 	return (
@@ -47,13 +115,14 @@ export function encolar(
 	const usuarioId = useAuthStore.getState().user?.id;
 	if (config._sinCola || !usuarioId || !esEncolable(config)) return false;
 	guardar([
-		...leer(),
+		...leerRaw(),
 		{
 			id: `${Date.now()}-${Math.random()}`,
 			usuarioId,
 			method: "post",
 			url: config.url as string,
 			data: JSON.parse(config.data as string),
+			creadoEn: new Date().toISOString(),
 		},
 	]);
 	toast.info("Sin conexión: se enviará al recuperar la señal.");
@@ -62,15 +131,20 @@ export function encolar(
 
 let sincronizando = false;
 
-/** Envía en orden lo pendiente del usuario actual; se detiene si sigue sin red. */
+export function estaSincronizandoCola(): boolean {
+	return sincronizando;
+}
+
+/** Envía en orden lo pendiente del usuario actual; conserva errores transitorios (red, 401, 408, 429, 5xx). */
 export async function sincronizarCola(api: AxiosInstance): Promise<void> {
 	const { user, accessToken } = useAuthStore.getState();
 	if (sincronizando || !user || !accessToken) return;
 	sincronizando = true;
+	notificar();
 	let enviados = 0;
 	let rechazados = 0;
 	try {
-		for (const p of leer().filter((p) => p.usuarioId === user.id)) {
+		for (const p of leerRaw().filter((p) => p.usuarioId === user.id)) {
 			try {
 				await api.request({
 					method: p.method,
@@ -81,14 +155,23 @@ export async function sincronizarCola(api: AxiosInstance): Promise<void> {
 				enviados++;
 			} catch (e) {
 				const status = isAxiosError(e) ? e.response?.status : undefined;
-				// Sin respuesta (sin red) o sesión caída: se reintenta más tarde
-				if (!status || status === 401) break;
-				rechazados++; // El servidor la rechazó (validación, 5xx): no tiene sentido reintentar sin fin
+				// Sin red, sesión caída o fallo transitorio del servidor: conservar y reintentar después
+				if (
+					!status ||
+					status === 401 ||
+					status === 408 ||
+					status === 429 ||
+					status >= 500
+				) {
+					break;
+				}
+				rechazados++; // Rechazo definitivo de validación/negocio (4xx)
 			}
-			guardar(leer().filter((x) => x.id !== p.id));
+			guardar(leerRaw().filter((x) => x.id !== p.id));
 		}
 	} finally {
 		sincronizando = false;
+		notificar();
 	}
 	if (enviados > 0) {
 		toast.success(`Se enviaron ${enviados} registros guardados sin conexión.`);

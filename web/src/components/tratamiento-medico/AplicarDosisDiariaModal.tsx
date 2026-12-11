@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "@tanstack/react-form";
 import { CheckCircle2, Loader2, Syringe } from "lucide-react";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -56,6 +57,14 @@ export function AplicarDosisDiariaModal({
 			);
 		},
 	});
+
+	useEffect(() => {
+		if (!open || !tratamiento) return;
+		form.reset({
+			cantidadDosis: String(tratamiento.dosisDiaria),
+			observaciones: "",
+		});
+	}, [open, tratamiento, form]);
 
 	if (!tratamiento) return null;
 

@@ -176,6 +176,8 @@ export function SesionSanitariaAnimalList({
 														<img
 															src={imagenUrl}
 															alt={g.identificador}
+															loading="lazy"
+															decoding="async"
 															className="size-full object-cover"
 														/>
 													) : (

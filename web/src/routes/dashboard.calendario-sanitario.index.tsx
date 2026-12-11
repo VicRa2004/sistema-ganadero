@@ -15,6 +15,8 @@ import {
 	Trash2,
 	XCircle,
 } from "lucide-react";
+import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +32,10 @@ import {
 	useObtenerCalendarioSanitario,
 	useRealizarSesionSanitaria,
 } from "@/modules/sesion-sanitaria/hooks/useCalendarioYPlanes";
-import type { CalendarioEventoDto } from "@/modules/sesion-sanitaria/types";
+import type {
+	CalendarioEventoDto,
+	PlanSanitarioDto,
+} from "@/modules/sesion-sanitaria/types";
 import { useListarTerrenos } from "@/modules/terreno/hooks/useListarTerrenos";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +58,9 @@ function CalendarioSanitarioPage() {
 	const [terrenoId, setTerrenoId] = useState<number | undefined>(undefined);
 	const [ganadoId, setGanadoId] = useState<number | undefined>(undefined);
 	const [planDialogOpen, setPlanDialogOpen] = useState(false);
+	const [planEliminar, setPlanEliminar] = useState<PlanSanitarioDto | null>(
+		null,
+	);
 
 	const { can } = usePermissions();
 	const canCreate = can("sesiones-sanitarias", "create");
@@ -78,7 +86,12 @@ function CalendarioSanitarioPage() {
 		[mesActual],
 	);
 
-	const { data: calendario, isLoading } = useObtenerCalendarioSanitario({
+	const {
+		data: calendario,
+		isLoading,
+		isError: isErrorCalendario,
+		refetch: refetchCalendario,
+	} = useObtenerCalendarioSanitario({
 		desde,
 		hasta,
 		terrenoId,
@@ -268,6 +281,12 @@ function CalendarioSanitarioPage() {
 							<Loader2 className="size-5 animate-spin text-primary" />
 							Cargando calendario...
 						</div>
+					) : isErrorCalendario ? (
+						<ListaEstado
+							isLoading={false}
+							isError={true}
+							onRetry={() => void refetchCalendario()}
+						/>
 					) : (
 						<div className="overflow-x-auto">
 							<div className="min-w-[680px]">
@@ -520,7 +539,7 @@ function CalendarioSanitarioPage() {
 												type="button"
 												variant="ghost"
 												size="sm"
-												onClick={() => eliminarPlanMutation.mutate(plan.id)}
+												onClick={() => setPlanEliminar(plan)}
 												className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
 											>
 												<Trash2 className="size-3.5" />
@@ -538,6 +557,26 @@ function CalendarioSanitarioPage() {
 			<PlanSanitarioFormDialog
 				open={planDialogOpen}
 				onOpenChange={setPlanDialogOpen}
+			/>
+
+			<ConfirmarDialog
+				open={!!planEliminar}
+				onOpenChange={(open) => {
+					if (!open) setPlanEliminar(null);
+				}}
+				titulo="Eliminar plan sanitario"
+				descripcion={
+					planEliminar
+						? `¿Seguro que deseas eliminar el plan "${planEliminar.nombre}"?`
+						: ""
+				}
+				isPending={eliminarPlanMutation.isPending}
+				onConfirm={() => {
+					if (!planEliminar) return;
+					eliminarPlanMutation.mutate(planEliminar.id, {
+						onSuccess: () => setPlanEliminar(null),
+					});
+				}}
 			/>
 		</div>
 	);

@@ -1,16 +1,27 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { requireAuthAndPermission } from "@/modules/auth/guards/permissionGuard";
 import { usePermissions } from "@/modules/auth/hooks/usePermissions";
 import { useListarTerrenos } from "@/modules/terreno/hooks/useListarTerrenos";
 import { TerrenosTable } from "@/components/terreno/TerrenosTable";
-import { MapaRotacionTerrenos } from "@/components/terreno/MapaRotacionTerrenos";
 import { TerrenoFormDialog } from "@/components/terreno/TerrenoFormDialog";
 import { EliminarTerrenoDialog } from "@/components/terreno/EliminarTerrenoDialog";
 import { ListaEstado } from "@/components/ListaEstado";
 import { Button } from "@/components/ui/button";
-import { Plus, Warehouse, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+	Plus,
+	Warehouse,
+	ChevronLeft,
+	ChevronRight,
+	Loader2,
+} from "lucide-react";
 import type { TerrenoDto } from "@/modules/terreno/types";
+
+const MapaRotacionTerrenos = lazy(() =>
+	import("@/components/terreno/MapaRotacionTerrenos").then((m) => ({
+		default: m.MapaRotacionTerrenos,
+	})),
+);
 
 export const Route = createFileRoute("/dashboard/terrenos/")({
 	beforeLoad: async ({ context }) => {
@@ -37,6 +48,7 @@ function TerrenosComponent() {
 		data: terrenos,
 		isLoading,
 		isError,
+		refetch,
 	} = useListarTerrenos(page, PAGE_SIZE);
 
 	const canCreate = hasPermission("terreno", "create");
@@ -85,11 +97,24 @@ function TerrenosComponent() {
 				)}
 			</section>
 
-			<MapaRotacionTerrenos />
+			<Suspense
+				fallback={
+					<div className="h-32 rounded-xl border border-border bg-card/50 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+						<Loader2 className="size-4 animate-spin" />
+						Cargando mapa de rotación...
+					</div>
+				}
+			>
+				<MapaRotacionTerrenos />
+			</Suspense>
 
 			{/* Contenido principal */}
 			<section>
-				<ListaEstado isLoading={isLoading} isError={isError} />
+				<ListaEstado
+					isLoading={isLoading}
+					isError={isError}
+					onRetry={() => void refetch()}
+				/>
 
 				{!isLoading && !isError && terrenos && (
 					<TerrenosTable

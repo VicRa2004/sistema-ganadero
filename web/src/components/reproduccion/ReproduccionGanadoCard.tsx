@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Heart, Loader2, Plus, Trash2 } from "lucide-react";
+import { ConfirmarDialog } from "@/components/ConfirmarDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,10 @@ import {
 	useEliminarEventoReproductivo,
 	useListarEventosReproductivos,
 } from "@/modules/reproduccion/hooks/useReproduccion";
-import { TIPO_EVENTO_LABELS } from "@/modules/reproduccion/types";
+import {
+	TIPO_EVENTO_LABELS,
+	type EventoReproductivoDto,
+} from "@/modules/reproduccion/types";
 import { EventoReproductivoFormDialog } from "./EventoReproductivoFormDialog";
 
 export function ReproduccionGanadoCard({
@@ -27,6 +31,8 @@ export function ReproduccionGanadoCard({
 	ganado: GanadoDetalleDto;
 }) {
 	const [openDialog, setOpenDialog] = useState(false);
+	const [eliminarTarget, setEliminarTarget] =
+		useState<EventoReproductivoDto | null>(null);
 	const { can } = usePermissions();
 	const canCreate = can("reproduccion", "create");
 	const canDelete = can("reproduccion", "delete");
@@ -165,7 +171,7 @@ export function ReproduccionGanadoCard({
 													variant="ghost"
 													size="icon-sm"
 													aria-label="Eliminar evento"
-													onClick={() => eliminar.mutate(ev.id)}
+													onClick={() => setEliminarTarget(ev)}
 												>
 													<Trash2 className="size-4 text-destructive" />
 												</Button>
@@ -187,6 +193,26 @@ export function ReproduccionGanadoCard({
 						? { id: ganado.id, identificador: ganado.identificador }
 						: null
 				}
+			/>
+
+			<ConfirmarDialog
+				open={!!eliminarTarget}
+				onOpenChange={(open) => {
+					if (!open) setEliminarTarget(null);
+				}}
+				titulo="Eliminar evento reproductivo"
+				descripcion={
+					eliminarTarget
+						? `¿Seguro que deseas eliminar el evento "${TIPO_EVENTO_LABELS[eliminarTarget.tipo]}"?`
+						: ""
+				}
+				isPending={eliminar.isPending}
+				onConfirm={() => {
+					if (!eliminarTarget) return;
+					eliminar.mutate(eliminarTarget.id, {
+						onSuccess: () => setEliminarTarget(null),
+					});
+				}}
 			/>
 		</>
 	);

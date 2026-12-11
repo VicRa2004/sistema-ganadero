@@ -11,8 +11,10 @@ import {
 import { useState } from "react";
 import { SELECT_FIELD_CLASS } from "@/components/CampoSelect";
 import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useExportar } from "@/lib/descargarArchivo";
 import { usePermissions } from "@/modules/auth/hooks/usePermissions";
 import {
 	useEliminarTransaccion,
@@ -39,8 +41,9 @@ export function TransaccionesSection() {
 	const [detalleId, setDetalleId] = useState<number | null>(null);
 	const [eliminarTarget, setEliminarTarget] =
 		useState<TransaccionOutputDto | null>(null);
+	const { estaExportando, ejecutar: ejecutarExport } = useExportar();
 
-	const { data, isLoading } = useListarTransacciones({
+	const { data, isLoading, isError, refetch } = useListarTransacciones({
 		page,
 		limit: 10,
 		tipo: tipo || undefined,
@@ -89,16 +92,17 @@ export function TransaccionesSection() {
 				)}
 			</div>
 
-			{isLoading ? (
-				<div className="flex items-center justify-center py-12 gap-2 text-muted-foreground">
-					<Loader2 className="size-4 animate-spin" />
-					Cargando transacciones...
-				</div>
-			) : !data || data.data.length === 0 ? (
+			<ListaEstado
+				isLoading={isLoading}
+				isError={isError}
+				onRetry={() => void refetch()}
+			/>
+
+			{!isLoading && !isError && (!data || data.data.length === 0) ? (
 				<p className="text-sm text-muted-foreground text-center py-10 border border-dashed rounded-xl">
 					No hay transacciones registradas.
 				</p>
-			) : (
+			) : !isLoading && !isError && data ? (
 				<>
 					<div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
 						<table className="w-full text-sm text-left">
@@ -154,11 +158,18 @@ export function TransaccionesSection() {
 													type="button"
 													variant="outline"
 													size="sm"
+													disabled={estaExportando(`pdf-${t.id}`)}
 													onClick={() =>
-														comercialService.exportarTransaccionPdf(t.id)
+														ejecutarExport(`pdf-${t.id}`, () =>
+															comercialService.exportarTransaccionPdf(t.id),
+														)
 													}
 												>
-													<FileDown className="size-3.5 mr-1" />
+													{estaExportando(`pdf-${t.id}`) ? (
+														<Loader2 className="size-3.5 mr-1 animate-spin" />
+													) : (
+														<FileDown className="size-3.5 mr-1" />
+													)}
 													PDF
 												</Button>
 												{canDelete && (
@@ -166,6 +177,7 @@ export function TransaccionesSection() {
 														type="button"
 														variant="destructive"
 														size="sm"
+														aria-label={`Eliminar transacción con ${t.contraparte}`}
 														onClick={() => setEliminarTarget(t)}
 													>
 														<Trash2 className="size-3.5" />
@@ -190,6 +202,7 @@ export function TransaccionesSection() {
 									type="button"
 									variant="outline"
 									size="sm"
+									aria-label="Página anterior"
 									disabled={page <= 1}
 									onClick={() => setPage((p) => Math.max(1, p - 1))}
 								>
@@ -199,6 +212,7 @@ export function TransaccionesSection() {
 									type="button"
 									variant="outline"
 									size="sm"
+									aria-label="Página siguiente"
 									disabled={page >= data.totalPages}
 									onClick={() =>
 										setPage((p) => Math.min(data.totalPages, p + 1))
@@ -210,7 +224,7 @@ export function TransaccionesSection() {
 						</div>
 					)}
 				</>
-			)}
+			) : null}
 
 			<RegistrarVentaDialog open={ventaOpen} onOpenChange={setVentaOpen} />
 			<RegistrarCompraDialog open={compraOpen} onOpenChange={setCompraOpen} />

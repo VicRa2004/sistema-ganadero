@@ -13,7 +13,9 @@ import { GanadoTrasladoDialog } from "@/components/ganado/GanadoTrasladoDialog";
 import { EliminarGanadoDialog } from "@/components/ganado/EliminarGanadoDialog";
 import { GanadoBajaDialog } from "@/components/ganado/GanadoBajaDialog";
 import { EscanerGanado } from "@/components/ganado/EscanerGanado";
+import { useExportar } from "@/lib/descargarArchivo";
 import { imprimirEtiquetas } from "@/lib/etiquetasQr";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { ImportarGanadoDialog } from "@/components/ganado/ImportarGanadoDialog";
 import { ganadoService } from "@/modules/ganado/services/ganadoService";
 import { ListaEstado } from "@/components/ListaEstado";
@@ -31,6 +33,7 @@ import {
 	Upload,
 	Download,
 	QrCode,
+	Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { GanadoDto } from "@/modules/ganado/types";
@@ -102,16 +105,19 @@ function GanadosComponent() {
 	const razas = razasData;
 	const terrenos = terrenosData?.data ?? [];
 	const propietarios = propietariosData?.data ?? [];
+	const debouncedIdentificador = useDebouncedValue(filterIdentificador);
+	const { estaExportando, ejecutar: ejecutarExport } = useExportar();
 
 	// Query principal
 	const {
 		data: paginado,
 		isLoading,
 		isError,
+		refetch,
 	} = useListarGanado({
 		page,
 		limit: PAGE_SIZE,
-		identificador: filterIdentificador,
+		identificador: debouncedIdentificador,
 		razaId: filterRazaId,
 		terrenoId: filterTerrenoId,
 		propietarioId: filterPropietarioId,
@@ -172,18 +178,25 @@ function GanadosComponent() {
 						type="button"
 						variant="outline"
 						size="sm"
+						disabled={estaExportando("csv")}
 						onClick={() =>
-							ganadoService.exportarCsv({
-								identificador: filterIdentificador || undefined,
-								razaId: filterRazaId,
-								terrenoId: filterTerrenoId,
-								propietarioId: filterPropietarioId,
-								soloActivos,
-							})
+							ejecutarExport("csv", () =>
+								ganadoService.exportarCsv({
+									identificador: debouncedIdentificador || undefined,
+									razaId: filterRazaId,
+									terrenoId: filterTerrenoId,
+									propietarioId: filterPropietarioId,
+									soloActivos,
+								}),
+							)
 						}
 						className="gap-1.5 cursor-pointer"
 					>
-						<Download className="size-4" />
+						{estaExportando("csv") ? (
+							<Loader2 className="size-4 animate-spin" />
+						) : (
+							<Download className="size-4" />
+						)}
 						Exportar CSV
 					</Button>
 					<Button
@@ -191,6 +204,7 @@ function GanadosComponent() {
 						variant="outline"
 						size="sm"
 						disabled={!paginado?.data.length}
+						title="Imprime etiquetas QR de los animales visibles en esta página"
 						onClick={() =>
 							imprimirEtiquetas(paginado?.data ?? []).catch((e: Error) =>
 								toast.error(e.message),
@@ -200,6 +214,7 @@ function GanadosComponent() {
 					>
 						<QrCode className="size-4" />
 						Etiquetas QR
+						{paginado?.data.length ? ` (${paginado.data.length})` : ""}
 					</Button>
 					{canCreate && (
 						<>
@@ -352,7 +367,11 @@ function GanadosComponent() {
 
 			{/* Contenido principal */}
 			<section>
-				<ListaEstado isLoading={isLoading} isError={isError} />
+				<ListaEstado
+					isLoading={isLoading}
+					isError={isError}
+					onRetry={() => void refetch()}
+				/>
 
 				{!isLoading && !isError && paginado && (
 					<GanadoTable

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { encolar } from "@/config/colaOffline";
+import { encolar, RESPUESTA_ENCOLADA } from "@/config/colaOffline";
 import { reportarErrorApi } from "@/config/monitoreo";
 import { useAuthStore } from "@/modules/auth/store/authStore";
 
@@ -55,7 +55,7 @@ api.interceptors.response.use(
 		// Sin red: las escrituras de campo se guardan y se dan por aceptadas
 		if (!error.response && originalRequest && encolar(originalRequest)) {
 			return {
-				data: null,
+				data: RESPUESTA_ENCOLADA,
 				status: 202,
 				statusText: "Encolado",
 				headers: {},
@@ -97,11 +97,9 @@ api.interceptors.response.use(
 				);
 				const { accessToken } = data;
 
-				// Actualizar el token en el store de Zustand
+				// Actualizar el token en el store de Zustand (el interceptor de request lo adjuntará)
 				useAuthStore.getState().setAccessToken(accessToken);
 
-				// Actualizar la cabecera por defecto y la petición actual
-				api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
 				originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 
 				processQueue(null, accessToken);

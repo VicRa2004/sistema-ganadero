@@ -18,13 +18,19 @@ self.addEventListener("activate", (e) => {
 	);
 });
 
-/** Red primero; sin red, lo último guardado. */
+const TIMEOUT_RED_MS = 7000;
+
+/** Red primero con límite de espera; sin red o conexión colgada, sirve lo último guardado. */
 async function redPrimero(request, cache, clave = request) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), TIMEOUT_RED_MS);
 	try {
-		const res = await fetch(request);
+		const res = await fetch(request, { signal: controller.signal });
+		clearTimeout(timer);
 		if (res.ok) (await caches.open(cache)).put(clave, res.clone());
 		return res;
 	} catch (error) {
+		clearTimeout(timer);
 		const guardada = await caches.match(clave);
 		if (guardada) return guardada;
 		throw error;

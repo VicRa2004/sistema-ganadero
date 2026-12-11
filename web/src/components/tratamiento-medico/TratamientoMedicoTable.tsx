@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ConfirmarDialog } from "@/components/ConfirmarDialog";
+import { ListaEstado } from "@/components/ListaEstado";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,14 @@ export function TratamientoMedicoTable() {
 	const [aplicarTarget, setAplicarTarget] =
 		useState<TratamientoMedicoDto | null>(null);
 	const [detalleTargetId, setDetalleTargetId] = useState<number | null>(null);
+	const [finalizarTarget, setFinalizarTarget] = useState<{
+		id: number;
+		diagnostico: string;
+	} | null>(null);
+	const [eliminarTarget, setEliminarTarget] = useState<{
+		id: number;
+		diagnostico: string;
+	} | null>(null);
 
 	const { can } = usePermissions();
 	const canCreate = can("tratamientos-medicos", "create");
@@ -56,7 +66,12 @@ export function TratamientoMedicoTable() {
 				? false
 				: undefined;
 
-	const { data: pagination, isLoading } = useListarTratamientosMedicos({
+	const {
+		data: pagination,
+		isLoading,
+		isError,
+		refetch,
+	} = useListarTratamientosMedicos({
 		page,
 		limit: 10,
 		search: search || undefined,
@@ -77,26 +92,6 @@ export function TratamientoMedicoTable() {
 		setPage(1);
 	};
 
-	const handleFinalizar = async (id: number, diagnostico: string) => {
-		if (
-			window.confirm(
-				`¿Está seguro de concluir el tratamiento para "${diagnostico}"?`,
-			)
-		) {
-			await finalizarMutation.mutateAsync(id);
-		}
-	};
-
-	const handleEliminar = async (id: number, diagnostico: string) => {
-		if (
-			window.confirm(
-				`¿Está seguro de eliminar el registro del tratamiento "${diagnostico}"?`,
-			)
-		) {
-			await eliminarMutation.mutateAsync(id);
-		}
-	};
-
 	const formatDate = (dateStr?: string) => {
 		if (!dateStr) return "-";
 		const d = new Date(dateStr);
@@ -115,10 +110,10 @@ export function TratamientoMedicoTable() {
 			{/* Encabezado Principal */}
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-4 rounded-xl border border-border shadow-xs">
 				<div>
-					<h2 className="text-lg font-bold flex items-center gap-2 text-foreground">
+					<h1 className="text-lg font-bold flex items-center gap-2 text-foreground">
 						<Stethoscope className="size-5 text-primary" />
 						Tratamientos Médicos
-					</h2>
+					</h1>
 					<p className="text-xs text-muted-foreground">
 						Recetas individuales, control de dosis aplicadas y atención a ganado
 						enfermo.
@@ -142,6 +137,7 @@ export function TratamientoMedicoTable() {
 					<div className="relative flex-1">
 						<Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
 						<Input
+							aria-label="Buscar por diagnóstico o arete de ganado"
 							placeholder="Buscar por diagnóstico o arete de ganado..."
 							value={searchInput}
 							onChange={(e) => setSearchInput(e.target.value)}
@@ -165,6 +161,7 @@ export function TratamientoMedicoTable() {
 
 					{/* Filtro por Estado */}
 					<select
+						aria-label="Filtrar tratamientos por estado"
 						value={activoFilter}
 						onChange={(e) => {
 							setActivoFilter(e.target.value);
@@ -173,12 +170,13 @@ export function TratamientoMedicoTable() {
 						className={SELECT_CLASS}
 					>
 						<option value="all">Todos los Estados</option>
-						<option value="active">🟢 Solo Activos</option>
-						<option value="finished">⚪ Concluidos</option>
+						<option value="active">Solo Activos</option>
+						<option value="finished">Concluidos</option>
 					</select>
 
 					{/* Filtro por Medicamento */}
 					<select
+						aria-label="Filtrar tratamientos por insumo"
 						value={insumoFilter}
 						onChange={(e) => {
 							setInsumoFilter(e.target.value ? Number(e.target.value) : "");
@@ -196,6 +194,7 @@ export function TratamientoMedicoTable() {
 
 					{/* Filtro por Veterinario */}
 					<select
+						aria-label="Filtrar tratamientos por veterinario"
 						value={veterinarioFilter}
 						onChange={(e) => {
 							setVeterinarioFilter(
@@ -221,6 +220,14 @@ export function TratamientoMedicoTable() {
 					<div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground text-xs">
 						<Loader2 className="size-6 animate-spin text-primary" />
 						<span>Cargando tratamientos médicos...</span>
+					</div>
+				) : isError ? (
+					<div className="p-4">
+						<ListaEstado
+							isLoading={false}
+							isError={true}
+							onRetry={() => void refetch()}
+						/>
 					</div>
 				) : tratamientos.length === 0 ? (
 					<div className="flex flex-col items-center justify-center py-12 text-center text-xs text-muted-foreground gap-2">
@@ -342,8 +349,14 @@ export function TratamientoMedicoTable() {
 													<Button
 														size="icon"
 														variant="ghost"
-														onClick={() => handleFinalizar(t.id, t.diagnostico)}
+														onClick={() =>
+															setFinalizarTarget({
+																id: t.id,
+																diagnostico: t.diagnostico,
+															})
+														}
 														title="Concluir tratamiento"
+														aria-label={`Concluir tratamiento ${t.diagnostico}`}
 														className="size-7 cursor-pointer text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
 													>
 														<CheckCircle2 className="size-3.5" />
@@ -355,8 +368,14 @@ export function TratamientoMedicoTable() {
 													<Button
 														size="icon"
 														variant="ghost"
-														onClick={() => handleEliminar(t.id, t.diagnostico)}
+														onClick={() =>
+															setEliminarTarget({
+																id: t.id,
+																diagnostico: t.diagnostico,
+															})
+														}
 														title="Eliminar registro"
+														aria-label={`Eliminar tratamiento ${t.diagnostico}`}
 														className="size-7 cursor-pointer text-red-600 hover:text-red-700 dark:text-red-400 hover:bg-red-500/10"
 													>
 														<Trash2 className="size-3.5" />
@@ -421,6 +440,47 @@ export function TratamientoMedicoTable() {
 				open={!!detalleTargetId}
 				onOpenChange={(open) => {
 					if (!open) setDetalleTargetId(null);
+				}}
+			/>
+
+			<ConfirmarDialog
+				open={!!finalizarTarget}
+				onOpenChange={(open) => {
+					if (!open) setFinalizarTarget(null);
+				}}
+				titulo="Concluir tratamiento"
+				descripcion={
+					finalizarTarget
+						? `¿Está seguro de concluir el tratamiento para "${finalizarTarget.diagnostico}"?`
+						: ""
+				}
+				accion="Concluir"
+				isPending={finalizarMutation.isPending}
+				onConfirm={() => {
+					if (!finalizarTarget) return;
+					finalizarMutation.mutate(finalizarTarget.id, {
+						onSuccess: () => setFinalizarTarget(null),
+					});
+				}}
+			/>
+
+			<ConfirmarDialog
+				open={!!eliminarTarget}
+				onOpenChange={(open) => {
+					if (!open) setEliminarTarget(null);
+				}}
+				titulo="Eliminar tratamiento"
+				descripcion={
+					eliminarTarget
+						? `¿Está seguro de eliminar el registro del tratamiento "${eliminarTarget.diagnostico}"?`
+						: ""
+				}
+				isPending={eliminarMutation.isPending}
+				onConfirm={() => {
+					if (!eliminarTarget) return;
+					eliminarMutation.mutate(eliminarTarget.id, {
+						onSuccess: () => setEliminarTarget(null),
+					});
 				}}
 			/>
 		</div>

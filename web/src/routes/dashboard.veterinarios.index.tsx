@@ -10,6 +10,7 @@ import { ListaEstado } from "@/components/ListaEstado";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
 	Plus,
 	UserCheck,
@@ -37,6 +38,8 @@ function VeterinariosComponent() {
 	const [page, setPage] = useState(1);
 	const [nombreFiltro, setNombreFiltro] = useState("");
 	const [especialidadFiltro, setEspecialidadFiltro] = useState("");
+	const debouncedNombre = useDebouncedValue(nombreFiltro);
+	const debouncedEspecialidad = useDebouncedValue(especialidadFiltro);
 
 	const [isFormOpen, setIsFormOpen] = useState(false);
 	const [veterinarioEditar, setVeterinarioEditar] =
@@ -48,7 +51,13 @@ function VeterinariosComponent() {
 		data: listado,
 		isLoading,
 		isError,
-	} = useListarVeterinarios(page, PAGE_SIZE, nombreFiltro, especialidadFiltro);
+		refetch,
+	} = useListarVeterinarios(
+		page,
+		PAGE_SIZE,
+		debouncedNombre,
+		debouncedEspecialidad,
+	);
 
 	const canCreate = hasPermission("veterinarios", "create");
 	const canUpdate = hasPermission("veterinarios", "update");
@@ -143,7 +152,11 @@ function VeterinariosComponent() {
 
 			{/* Contenido Principal */}
 			<section>
-				<ListaEstado isLoading={isLoading} isError={isError} />
+				<ListaEstado
+					isLoading={isLoading}
+					isError={isError}
+					onRetry={() => void refetch()}
+				/>
 
 				{!isLoading && !isError && listado && (
 					<VeterinariosTable

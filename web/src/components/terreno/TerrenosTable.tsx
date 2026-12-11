@@ -87,6 +87,8 @@ export function TerrenosTable({
 										<img
 											src={`${baseApiUrl}${r.imagenTerreno}`}
 											alt={r.nombre}
+											loading="lazy"
+											decoding="async"
 											className="size-10 rounded-md object-cover border bg-background"
 										/>
 									) : (

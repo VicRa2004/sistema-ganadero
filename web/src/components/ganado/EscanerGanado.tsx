@@ -47,10 +47,14 @@ function CamaraDialog({
 		});
 		(async () => {
 			try {
-				stream = await navigator.mediaDevices.getUserMedia({
+				const obtenido = await navigator.mediaDevices.getUserMedia({
 					video: { facingMode: "environment" },
 				});
-				if (!activo || !video.current) return;
+				if (!activo || !video.current) {
+					for (const pista of obtenido.getTracks()) pista.stop();
+					return;
+				}
+				stream = obtenido;
 				video.current.srcObject = stream;
 				await video.current.play();
 				while (activo && video.current) {
@@ -157,16 +161,20 @@ export function EscanerGanado() {
 					)}
 					Abrir ficha
 				</Button>
-				{BarcodeDetector && (
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => setCamaraAbierta(true)}
-					>
-						<Camera className="size-4" />
-						Cámara
-					</Button>
-				)}
+				<Button
+					type="button"
+					variant="outline"
+					disabled={!BarcodeDetector}
+					title={
+						BarcodeDetector
+							? "Escanear código con la cámara"
+							: "Escaneo por cámara no disponible en este navegador; usa un lector RFID o escribe el arete"
+					}
+					onClick={() => setCamaraAbierta(true)}
+				>
+					<Camera className="size-4" />
+					Cámara
+				</Button>
 			</div>
 			<CamaraDialog
 				open={camaraAbierta}

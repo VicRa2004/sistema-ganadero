@@ -15,6 +15,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { requireAuthAndPermission } from "@/modules/auth/guards/permissionGuard";
 import { useListarAuditoria } from "@/modules/auditoria/hooks/useListarAuditoria";
 import type { MetodoAuditoria } from "@/modules/auditoria/types";
@@ -32,11 +33,12 @@ function AuditoriaComponent() {
 	const [page, setPage] = useState(1);
 	const [metodo, setMetodo] = useState<MetodoAuditoria | "">("");
 	const [ruta, setRuta] = useState("");
-	const { data, isLoading, isError } = useListarAuditoria({
+	const debouncedRuta = useDebouncedValue(ruta);
+	const { data, isLoading, isError, refetch } = useListarAuditoria({
 		page,
 		limit: PAGE_SIZE,
 		metodo: metodo || undefined,
-		ruta,
+		ruta: debouncedRuta,
 	});
 
 	return (
@@ -83,7 +85,11 @@ function AuditoriaComponent() {
 				</div>
 			</div>
 
-			<ListaEstado isLoading={isLoading} isError={isError} />
+			<ListaEstado
+				isLoading={isLoading}
+				isError={isError}
+				onRetry={() => void refetch()}
+			/>
 
 			{data && (
 				<div className="overflow-x-auto rounded-xl border border-border">

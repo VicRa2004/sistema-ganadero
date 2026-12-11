@@ -188,11 +188,18 @@ function LandingComponent() {
 				{/* Visual Hero con badges flotantes */}
 				<div className="relative group">
 					<div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xl transition-shadow duration-300">
-						<img
-							src="/hero.png"
-							alt="Pastoreo de ganado bovino en campo verde al atardecer"
-							className="w-full h-auto object-cover aspect-video lg:aspect-[4/3] max-h-[500px] group-hover:scale-105 transition-transform duration-700 ease-out"
-						/>
+						<picture>
+							<source srcSet="/hero.webp" type="image/webp" />
+							<img
+								src="/hero.png"
+								width={1024}
+								height={1024}
+								fetchPriority="high"
+								decoding="async"
+								alt="Pastoreo de ganado bovino en campo verde al atardecer"
+								className="w-full h-auto object-cover aspect-video lg:aspect-[4/3] max-h-[500px] group-hover:scale-105 transition-transform duration-700 ease-out"
+							/>
+						</picture>
 						{/* Gradiente de fondo sutil */}
 						<div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 

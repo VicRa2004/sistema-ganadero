@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { User } from "@/core/user/domain/User";
 import { BcryptPasswordHasherService } from "@/core/user/infrastructure/service/BcryptPasswordHasherService";
+import { DesafioDosFactoresService } from "../services/DesafioDosFactoresService";
 import { IssueSessionService } from "../services/IssueSessionService";
 import { LoginUseCase, MAX_INTENTOS_LOGIN } from "./LoginUseCase";
 
@@ -18,13 +19,17 @@ const loginAttempts = {
 	reiniciar: mock(async () => {}),
 };
 const tokens = { estaVerificado: mock(async () => true) };
+const dosFactores = {
+	obtener: mock(async (): Promise<{ activado: boolean } | null> => null),
+};
+const desafio = { emitir: mock(() => "desafio") };
 const issueSession = new IssueSessionService(
 	tokenService as any,
 	refreshTokenRepo as any,
 );
 
-const usuario = (isActive: boolean) =>
-	User.reconstitute("Ana", "ana@test.com", "hash", isActive, 1, "USER");
+const usuario = (isActive: boolean, role = "USER") =>
+	User.reconstitute("Ana", "ana@test.com", "hash", isActive, 1, role);
 
 describe("LoginUseCase", () => {
 	let useCase: LoginUseCase;
@@ -37,12 +42,17 @@ describe("LoginUseCase", () => {
 		loginAttempts.obtenerBloqueo.mockResolvedValue(null);
 		loginAttempts.registrarFallo.mockClear();
 		loginAttempts.reiniciar.mockClear();
+		dosFactores.obtener.mockReset();
+		dosFactores.obtener.mockResolvedValue(null);
+		desafio.emitir.mockClear();
 		useCase = new LoginUseCase(
 			userRepository as any,
 			passwordHasher as any,
 			issueSession,
 			loginAttempts,
 			tokens as any,
+			dosFactores as any,
+			desafio as unknown as DesafioDosFactoresService,
 		);
 	});
 
@@ -99,6 +109,9 @@ describe("LoginUseCase", () => {
 			new BcryptPasswordHasherService(),
 			issueSession,
 			loginAttempts,
+			tokens as any,
+			dosFactores as any,
+			desafio as unknown as DesafioDosFactoresService,
 		);
 		const hashReal = await new BcryptPasswordHasherService().hash("otra");
 		const medir = async (user: User | null) => {
@@ -171,5 +184,46 @@ describe("LoginUseCase", () => {
 			useCase.run({ email: "ana@test.com", password: "x" }),
 		).rejects.toMatchObject({ code: 403 });
 		expect(refreshTokenRepo.create).not.toHaveBeenCalled();
+	});
+
+	it("pide el código TOTP si el usuario tiene 2FA, sin emitir sesión ni reiniciar el contador", async () => {
+		userRepository.findByEmail.mockResolvedValue(usuario(true));
+		passwordHasher.compare.mockResolvedValue(true);
+		dosFactores.obtener.mockResolvedValue({ activado: true });
+
+		const result = await useCase.run({ email: "ana@test.com", password: "x" });
+
+		expect(result).toEqual({
+			requiere2fa: "verificar",
+			tokenDesafio: "desafio",
+		});
+		expect(desafio.emitir).toHaveBeenCalledWith(1, "verificar");
+		expect(refreshTokenRepo.create).not.toHaveBeenCalled();
+		expect(loginAttempts.reiniciar).not.toHaveBeenCalled();
+	});
+
+	it("obliga a un ADMIN sin 2FA a configurarlo antes de entrar", async () => {
+		userRepository.findByEmail.mockResolvedValue(usuario(true, "ADMIN"));
+		passwordHasher.compare.mockResolvedValue(true);
+
+		const result = await useCase.run({ email: "ana@test.com", password: "x" });
+
+		expect(result).toEqual({
+			requiere2fa: "configurar",
+			tokenDesafio: "desafio",
+		});
+		expect(refreshTokenRepo.create).not.toHaveBeenCalled();
+	});
+
+	it("no revela si hay 2FA con una contraseña incorrecta", async () => {
+		userRepository.findByEmail.mockResolvedValue(usuario(true, "ADMIN"));
+		passwordHasher.compare.mockResolvedValue(false);
+		dosFactores.obtener.mockResolvedValue({ activado: true });
+
+		await expect(
+			useCase.run({ email: "ana@test.com", password: "mal" }),
+		).rejects.toMatchObject({ code: 401, message: "Credenciales inválidas" });
+		expect(dosFactores.obtener).not.toHaveBeenCalled();
+		expect(desafio.emitir).not.toHaveBeenCalled();
 	});
 });

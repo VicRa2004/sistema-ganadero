@@ -54,6 +54,21 @@ import { AssignUserRolesController } from "@/modules/authorization/infrastructur
 import { AssignUserDirectPermissionsController } from "@/modules/authorization/infrastructure/http/controllers/AssignUserDirectPermissionsController";
 import { IssueSessionService } from "@/modules/auth/application/services/IssueSessionService";
 import { LoginUseCase } from "@/modules/auth/application/useCases/LoginUseCase";
+import { VerificarDosFactoresUseCase } from "@/modules/auth/application/useCases/VerificarDosFactoresUseCase";
+import { ConfigurarDosFactoresUseCase } from "@/modules/auth/application/useCases/ConfigurarDosFactoresUseCase";
+import { ActivarDosFactoresUseCase } from "@/modules/auth/application/useCases/ActivarDosFactoresUseCase";
+import { EstadoDosFactoresUseCase } from "@/modules/auth/application/useCases/EstadoDosFactoresUseCase";
+import { ListarSesionesUseCase } from "@/modules/auth/application/useCases/ListarSesionesUseCase";
+import { RevocarSesionUseCase } from "@/modules/auth/application/useCases/RevocarSesionUseCase";
+import { DesafioDosFactoresService } from "@/modules/auth/application/services/DesafioDosFactoresService";
+import { VerificarDosFactoresController } from "@/modules/auth/infrastructure/http/controllers/VerificarDosFactoresController";
+import { ConfigurarDosFactoresController } from "@/modules/auth/infrastructure/http/controllers/ConfigurarDosFactoresController";
+import { ActivarDosFactoresController } from "@/modules/auth/infrastructure/http/controllers/ActivarDosFactoresController";
+import { EstadoDosFactoresController } from "@/modules/auth/infrastructure/http/controllers/EstadoDosFactoresController";
+import { ListarSesionesController } from "@/modules/auth/infrastructure/http/controllers/ListarSesionesController";
+import { RevocarSesionController } from "@/modules/auth/infrastructure/http/controllers/RevocarSesionController";
+import { PrismaDosFactoresRepository } from "@/modules/auth/infrastructure/repository/PrismaDosFactoresRepository";
+import { NodeSegundoFactorService } from "@/modules/auth/infrastructure/service/NodeSegundoFactorService";
 import { ChangePasswordUseCase } from "@/modules/auth/application/useCases/ChangePasswordUseCase";
 import { LogoutUseCase } from "@/modules/auth/application/useCases/LogoutUseCase";
 import { RefreshTokenUseCase } from "@/modules/auth/application/useCases/RefreshTokenUseCase";
@@ -508,6 +523,49 @@ container.register("AssignUserDirectPermissionsController", {
 // Módulo Auth - Use Cases
 container.register("IssueSessionService", { useClass: IssueSessionService });
 container.register("LoginUseCase", { useClass: LoginUseCase });
+container.register("DosFactoresRepository", {
+	useClass: PrismaDosFactoresRepository,
+});
+container.register("SegundoFactorService", {
+	useClass: NodeSegundoFactorService,
+});
+container.register("DesafioDosFactoresService", {
+	useClass: DesafioDosFactoresService,
+});
+container.register("VerificarDosFactoresUseCase", {
+	useClass: VerificarDosFactoresUseCase,
+});
+container.register("ConfigurarDosFactoresUseCase", {
+	useClass: ConfigurarDosFactoresUseCase,
+});
+container.register("ActivarDosFactoresUseCase", {
+	useClass: ActivarDosFactoresUseCase,
+});
+container.register("EstadoDosFactoresUseCase", {
+	useClass: EstadoDosFactoresUseCase,
+});
+container.register("ListarSesionesUseCase", {
+	useClass: ListarSesionesUseCase,
+});
+container.register("RevocarSesionUseCase", { useClass: RevocarSesionUseCase });
+container.register("VerificarDosFactoresController", {
+	useClass: VerificarDosFactoresController,
+});
+container.register("ConfigurarDosFactoresController", {
+	useClass: ConfigurarDosFactoresController,
+});
+container.register("ActivarDosFactoresController", {
+	useClass: ActivarDosFactoresController,
+});
+container.register("EstadoDosFactoresController", {
+	useClass: EstadoDosFactoresController,
+});
+container.register("ListarSesionesController", {
+	useClass: ListarSesionesController,
+});
+container.register("RevocarSesionController", {
+	useClass: RevocarSesionController,
+});
 container.register("LogoutUseCase", { useClass: LogoutUseCase });
 container.register("ChangePasswordUseCase", {
 	useClass: ChangePasswordUseCase,

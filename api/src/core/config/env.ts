@@ -17,6 +17,17 @@ export const EnvSchema = z
 			.transform((value) => (value === "production" ? "prod" : value)),
 		DATABASE_URL: z.string().url("DATABASE_URL debe ser una URL valida"),
 		JWT_SECRET: z.string().min(1, "JWT_SECRET es obligatorio"),
+		// Clave AES-256 (64 caracteres hex) para cifrar los secretos TOTP. Obligatoria en producción.
+		TOTP_ENCRYPTION_KEY: z.preprocess(
+			(v) => (v === "" ? undefined : v),
+			z
+				.string()
+				.regex(
+					/^[0-9a-fA-F]{64}$/,
+					"TOTP_ENCRYPTION_KEY debe ser 64 caracteres hex (openssl rand -hex 32)",
+				)
+				.optional(),
+		),
 		// Orígenes permitidos para CORS, separados por comas. Vacío = solo mismo origen.
 		CORS_ORIGINS: z
 			.string()
@@ -157,6 +168,15 @@ export const EnvSchema = z
 			});
 		}
 
+		if (value.NODE_ENV === "prod" && !value.TOTP_ENCRYPTION_KEY) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["TOTP_ENCRYPTION_KEY"],
+				message:
+					"TOTP_ENCRYPTION_KEY es obligatoria en producción (genera una con: openssl rand -hex 32)",
+			});
+		}
+
 		if (
 			value.NODE_ENV === "prod" &&
 			JWT_SECRET_PLACEHOLDER.test(value.JWT_SECRET)
@@ -184,6 +204,7 @@ const envPrev = {
 	NODE_ENV: process.env.NODE_ENV,
 	DATABASE_URL: process.env.DATABASE_URL,
 	JWT_SECRET: process.env.JWT_SECRET,
+	TOTP_ENCRYPTION_KEY: emptyToUndefined(process.env.TOTP_ENCRYPTION_KEY),
 	CORS_ORIGINS: process.env.CORS_ORIGINS,
 	UPLOAD_MAX_SIZE: process.env.UPLOAD_MAX_SIZE,
 	TRUST_PROXY: process.env.TRUST_PROXY,

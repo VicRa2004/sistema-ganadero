@@ -1,7 +1,10 @@
 import { injectable, inject } from "tsyringe";
 import type { User } from "@/core/user/domain/User";
 import type { TokenService } from "../../domain/service/TokenService";
-import type { RefreshTokenRepository } from "../../domain/repository/RefreshTokenRepository";
+import type {
+	ContextoSesion,
+	RefreshTokenRepository,
+} from "../../domain/repository/RefreshTokenRepository";
 
 /** Duración del refresh token: 7 días */
 export const REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -24,9 +27,9 @@ export class IssueSessionService {
 	) {}
 
 	/** Emite un access token (15 min) y un refresh token opaco persistido como hash. */
-	async emitir(user: User): Promise<IssuedSession> {
+	async emitir(user: User, contexto?: ContextoSesion): Promise<IssuedSession> {
 		const { session, data } = this.crear(user);
-		await this.refreshTokenRepo.create(data);
+		await this.refreshTokenRepo.create(data, contexto);
 		return session;
 	}
 

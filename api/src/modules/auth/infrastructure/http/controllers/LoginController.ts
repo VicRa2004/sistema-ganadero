@@ -1,16 +1,11 @@
 import type { Context } from "hono";
-import { setCookie } from "hono/cookie";
 import { injectable, inject } from "tsyringe";
 import { BaseController } from "@/core/shared/infrastructure/http/base.controller";
 import type { LoginUseCase } from "../../../application/useCases/LoginUseCase";
 
 import { validate } from "@/core/shared/infrastructure/libs/validate";
 import { loginSchema } from "../schemas/authSchemas";
-import {
-	REFRESH_COOKIE_MAX_AGE,
-	REFRESH_COOKIE_NAME,
-	refreshCookieOptions,
-} from "../refreshTokenCookie";
+import { contextoSesion, guardarRefreshCookie } from "../refreshTokenCookie";
 
 @injectable()
 export class LoginController extends BaseController {
@@ -24,14 +19,13 @@ export class LoginController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const body = await c.req.json();
 			const dto = validate(loginSchema, body);
-			const { accessToken, refreshToken, user } =
-				await this.loginUseCase.run(dto);
+			const resultado = await this.loginUseCase.run(dto, contextoSesion(c));
 
-			setCookie(c, REFRESH_COOKIE_NAME, refreshToken, {
-				...refreshCookieOptions,
-				maxAge: REFRESH_COOKIE_MAX_AGE,
-			});
+			// Falta el segundo factor: solo se devuelve el desafío, sin cookie de sesión
+			if ("requiere2fa" in resultado) return this.ok(c, resultado);
 
+			const { accessToken, refreshToken, user } = resultado;
+			guardarRefreshCookie(c, refreshToken);
 			return this.ok(c, { accessToken, user });
 		});
 	};

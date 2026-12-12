@@ -50,3 +50,26 @@ export const restablecerPasswordSchema = z.object({
 	token: tokenSchema,
 	password: passwordSchema,
 });
+
+const tokenDesafioSchema = z
+	.string()
+	.min(1, "Falta el desafío de inicio de sesión");
+const codigoTotpSchema = z
+	.string()
+	.trim()
+	.regex(/^\d{6}$/, "El código debe tener 6 dígitos");
+
+/** Código TOTP (6 dígitos) o de recuperación (XXXXX-XXXXX). */
+export const verificarDosFactoresSchema = z.object({
+	tokenDesafio: tokenDesafioSchema,
+	codigo: z.string().trim().min(6, "El código es requerido").max(20),
+});
+
+export const configurarDosFactoresSchema = z.object({
+	tokenDesafio: tokenDesafioSchema.optional(),
+});
+
+export const activarDosFactoresSchema = z.object({
+	tokenDesafio: tokenDesafioSchema.optional(),
+	codigo: codigoTotpSchema,
+});

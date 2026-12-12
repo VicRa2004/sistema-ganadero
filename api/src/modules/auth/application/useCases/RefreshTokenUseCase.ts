@@ -4,6 +4,7 @@ import type { UserRepository } from "@/core/user/domain/repository/UserRepositor
 import type { TokenService } from "../../domain/service/TokenService";
 import type { RefreshTokenRepository } from "../../domain/repository/RefreshTokenRepository";
 import type { IssueSessionService } from "../services/IssueSessionService";
+import type { DosFactoresRepository } from "../../domain/repository/DosFactoresRepository";
 
 const TOKEN_INVALIDO = "Refresh token inválido o expirado";
 
@@ -16,6 +17,8 @@ export class RefreshTokenUseCase {
 		@inject("UserRepository") private readonly userRepository: UserRepository,
 		@inject("IssueSessionService")
 		private readonly issueSession: IssueSessionService,
+		@inject("DosFactoresRepository")
+		private readonly dosFactores: DosFactoresRepository,
 	) {}
 
 	/**
@@ -50,8 +53,13 @@ export class RefreshTokenUseCase {
 			throw new BaseError("Usuario no encontrado", 401);
 		}
 
-		// Cuenta desactivada: se cierran todas sus sesiones
-		if (!user.getIsActive()) {
+		// Cuenta desactivada, o ADMIN sin 2FA (sesiones previas a hacerlo obligatorio):
+		// se cierran todas sus sesiones y tendrá que entrar de nuevo
+		if (
+			!user.getIsActive() ||
+			(user.getRole() === "ADMIN" &&
+				!(await this.dosFactores.obtener(user.getId()))?.activado)
+		) {
 			await this.refreshTokenRepo.revokeAllByUserId(user.getId());
 			throw new BaseError(TOKEN_INVALIDO, 401);
 		}

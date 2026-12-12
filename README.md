@@ -29,6 +29,8 @@ pnpm dev                                          # API y web en paralelo
 
 El seed crea `admin@dev.com` (ADMIN) y `user@dev.com` (USER); las contraseñas están en `api/prisma/seed.ts` y son solo para desarrollo. Para un administrador real: `pnpm --filter api create:admin`.
 
+Las cuentas ADMIN deben activar la verificación en dos pasos (TOTP) en su primer inicio de sesión; el resto de usuarios puede activarla en *Perfil → Seguridad*, donde también se ven y cierran las sesiones activas. Si un ADMIN pierde el móvil y sus códigos de recuperación, otro administrador con acceso a la BD puede reiniciarlo: `UPDATE "user" SET usr_totp_activado = false, usr_totp_secreto = NULL WHERE usr_email = '…';` (en el siguiente login se le pedirá configurarlo de nuevo).
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -48,6 +50,7 @@ Plantillas: [`.env.example`](.env.example) (despliegue con Docker) y [`api/.env.
 | --- | --- |
 | `DATABASE_URL` | Conexión a PostgreSQL (obligatoria) |
 | `JWT_SECRET` | Secreto de los JWT, mínimo 32 caracteres (`openssl rand -base64 48`). En producción se rechazan los valores de ejemplo |
+| `TOTP_ENCRYPTION_KEY` | Clave AES-256 (64 hex, `openssl rand -hex 32`) con la que se cifran los secretos 2FA. Obligatoria en producción; si cambia, los usuarios con 2FA tendrán que volver a configurarlo |
 | `NODE_ENV` | `dev` \| `prod` \| `test` (`production` se acepta como alias de `prod`). En `prod` la API sirve también el frontend |
 | `PORT` / `HOST` | Puerto e interfaz de escucha (por defecto `3000` / `0.0.0.0`) |
 | `CORS_ORIGINS` | Orígenes permitidos separados por comas; vacío = solo mismo origen |

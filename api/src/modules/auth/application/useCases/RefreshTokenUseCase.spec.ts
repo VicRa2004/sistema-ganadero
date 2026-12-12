@@ -14,6 +14,7 @@ const refreshTokenRepo = {
 	revokeAllByUserId: mock(async () => {}),
 };
 const userRepository = { findById: mock() };
+const dosFactores = { obtener: mock(async () => ({ activado: false })) };
 
 const vigente = (revoked = false) => ({
 	id: 10,
@@ -38,7 +39,30 @@ describe("RefreshTokenUseCase", () => {
 			refreshTokenRepo as any,
 			userRepository as any,
 			new IssueSessionService(tokenService as any, refreshTokenRepo as any),
+			dosFactores as any,
 		);
+	});
+
+	it("cierra las sesiones de un ADMIN sin 2FA y deja pasar a uno con 2FA", async () => {
+		const admin = User.reconstitute(
+			"Ana",
+			"ana@test.com",
+			"h",
+			true,
+			1,
+			"ADMIN",
+		);
+		refreshTokenRepo.findByHash.mockResolvedValue(vigente());
+		userRepository.findById.mockResolvedValue(admin);
+		refreshTokenRepo.rotate.mockResolvedValue(true);
+
+		dosFactores.obtener.mockResolvedValueOnce({ activado: false });
+		await expect(useCase.run("viejo")).rejects.toMatchObject({ code: 401 });
+		expect(refreshTokenRepo.revokeAllByUserId).toHaveBeenCalledWith(1);
+		expect(refreshTokenRepo.rotate).not.toHaveBeenCalled();
+
+		dosFactores.obtener.mockResolvedValueOnce({ activado: true });
+		expect((await useCase.run("viejo")).accessToken).toBe("access");
 	});
 
 	it("rota el refresh token de un usuario activo", async () => {

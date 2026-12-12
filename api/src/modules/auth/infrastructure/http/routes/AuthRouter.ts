@@ -17,6 +17,12 @@ import type { AuthMiddleware } from "../middlewares/authMiddleware";
 import type { VerificarEmailController } from "../controllers/VerificarEmailController";
 import type { SolicitarRecuperacionController } from "../controllers/SolicitarRecuperacionController";
 import type { RestablecerPasswordController } from "../controllers/RestablecerPasswordController";
+import type { VerificarDosFactoresController } from "../controllers/VerificarDosFactoresController";
+import type { ConfigurarDosFactoresController } from "../controllers/ConfigurarDosFactoresController";
+import type { ActivarDosFactoresController } from "../controllers/ActivarDosFactoresController";
+import type { EstadoDosFactoresController } from "../controllers/EstadoDosFactoresController";
+import type { ListarSesionesController } from "../controllers/ListarSesionesController";
+import type { RevocarSesionController } from "../controllers/RevocarSesionController";
 
 @injectable()
 export class AuthRouter {
@@ -43,6 +49,18 @@ export class AuthRouter {
 		private readonly solicitarRecuperacionController: SolicitarRecuperacionController,
 		@inject("RestablecerPasswordController")
 		private readonly restablecerPasswordController: RestablecerPasswordController,
+		@inject("VerificarDosFactoresController")
+		private readonly verificarDosFactoresController: VerificarDosFactoresController,
+		@inject("ConfigurarDosFactoresController")
+		private readonly configurarDosFactoresController: ConfigurarDosFactoresController,
+		@inject("ActivarDosFactoresController")
+		private readonly activarDosFactoresController: ActivarDosFactoresController,
+		@inject("EstadoDosFactoresController")
+		private readonly estadoDosFactoresController: EstadoDosFactoresController,
+		@inject("ListarSesionesController")
+		private readonly listarSesionesController: ListarSesionesController,
+		@inject("RevocarSesionController")
+		private readonly revocarSesionController: RevocarSesionController,
 	) {
 		this.router = new Hono();
 		this.initRoutes();
@@ -118,6 +136,165 @@ export class AuthRouter {
 			loginPorIp,
 			loginPorCuenta,
 			this.loginController.run,
+		);
+
+		// 2FA: 10 intentos por IP cada 15 minutos (además del bloqueo por cuenta tras 5 fallos)
+		const dosFactoresPorIp = rateLimit({
+			windowMs: QUINCE_MINUTOS,
+			max: 10,
+			message: "Demasiados intentos de verificación, inténtalo más tarde",
+		});
+
+		/**
+		 * @openapi
+		 * /api/auth/2fa/login/verificar:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Segundo paso del login con código TOTP o de recuperación
+		 *     description: >
+		 *       Usa el tokenDesafio que devuelve /login con requiere2fa=verificar (caduca en 5 min).
+		 *       Los fallos cuentan para el bloqueo de la cuenta (5 fallos = 15 min).
+		 *     responses:
+		 *       200:
+		 *         description: Sesión iniciada (accessToken y cookie del refresh token)
+		 *       401:
+		 *         description: Código inválido, cuenta bloqueada o desafío caducado
+		 */
+		this.router.post(
+			"/2fa/login/verificar",
+			dosFactoresPorIp,
+			this.verificarDosFactoresController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/2fa/login/configurar:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Genera el secreto TOTP de un ADMIN que debe activar el 2FA para entrar
+		 *     description: Usa el tokenDesafio de /login con requiere2fa=configurar.
+		 *     responses:
+		 *       200:
+		 *         description: secreto y otpauthUri para la app autenticadora
+		 */
+		this.router.post(
+			"/2fa/login/configurar",
+			dosFactoresPorIp,
+			this.configurarDosFactoresController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/2fa/login/activar:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Activa el 2FA con un código de la app e inicia sesión
+		 *     responses:
+		 *       200:
+		 *         description: codigosRecuperacion (solo se muestran una vez), accessToken y user
+		 */
+		this.router.post(
+			"/2fa/login/activar",
+			dosFactoresPorIp,
+			this.activarDosFactoresController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/2fa:
+		 *   get:
+		 *     tags: [Auth]
+		 *     summary: Estado del 2FA del usuario autenticado
+		 *     security:
+		 *       - BearerAuth: []
+		 *     responses:
+		 *       200:
+		 *         description: activado y códigos de recuperación restantes
+		 */
+		this.router.get(
+			"/2fa",
+			this.authMiddleware.handle,
+			this.estadoDosFactoresController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/2fa/configurar:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Genera un secreto TOTP pendiente para el usuario autenticado
+		 *     security:
+		 *       - BearerAuth: []
+		 *     responses:
+		 *       200:
+		 *         description: secreto y otpauthUri
+		 *       409:
+		 *         description: El 2FA ya está activado
+		 */
+		this.router.post(
+			"/2fa/configurar",
+			this.authMiddleware.handle,
+			dosFactoresPorIp,
+			this.configurarDosFactoresController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/2fa/activar:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Activa el 2FA del usuario autenticado
+		 *     security:
+		 *       - BearerAuth: []
+		 *     responses:
+		 *       200:
+		 *         description: codigosRecuperacion (solo se muestran una vez)
+		 *       400:
+		 *         description: Código inválido
+		 */
+		this.router.post(
+			"/2fa/activar",
+			this.authMiddleware.handle,
+			dosFactoresPorIp,
+			this.activarDosFactoresController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/sesiones:
+		 *   get:
+		 *     tags: [Auth]
+		 *     summary: Sesiones activas del usuario autenticado
+		 *     security:
+		 *       - BearerAuth: []
+		 *     responses:
+		 *       200:
+		 *         description: Lista de sesiones; `actual` marca la de este navegador
+		 */
+		this.router.get(
+			"/sesiones",
+			this.authMiddleware.handle,
+			this.listarSesionesController.run,
+		);
+
+		/**
+		 * @openapi
+		 * /api/auth/sesiones/{id}:
+		 *   delete:
+		 *     tags: [Auth]
+		 *     summary: Cerrar una sesión propia
+		 *     security:
+		 *       - BearerAuth: []
+		 *     responses:
+		 *       200:
+		 *         description: Sesión cerrada
+		 *       404:
+		 *         description: No existe, no es tuya o ya estaba cerrada
+		 */
+		this.router.delete(
+			"/sesiones/:id",
+			this.authMiddleware.handle,
+			this.revocarSesionController.run,
 		);
 
 		/**

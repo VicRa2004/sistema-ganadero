@@ -3,6 +3,7 @@ import { EnvSchema } from "./env";
 
 const base = {
 	DATABASE_URL: "postgresql://u:p@localhost:5432/db",
+	TOTP_ENCRYPTION_KEY: "a".repeat(64),
 };
 const SECRETO_VALIDO = "k9Zr2vQe7LpXw4TnB8cYd1HsFg6JmUa3";
 
@@ -168,5 +169,25 @@ describe("EnvSchema · valores vacíos de .env.example", () => {
 			expect(result.data.SMTP_PORT).toBe(587);
 			expect(result.data.APP_URL).toBe("http://localhost:5173");
 		}
+	});
+});
+
+describe("EnvSchema · TOTP_ENCRYPTION_KEY", () => {
+	it("es obligatoria en producción y opcional en dev", () => {
+		const sinClave = { ...base, TOTP_ENCRYPTION_KEY: undefined };
+		const prod = { ...sinClave, NODE_ENV: "prod", JWT_SECRET: SECRETO_VALIDO };
+		expect(EnvSchema.safeParse(prod).success).toBe(false);
+		expect(EnvSchema.safeParse({ ...prod, NODE_ENV: "dev" }).success).toBe(
+			true,
+		);
+	});
+
+	it("rechaza claves que no son 32 bytes en hex", () => {
+		const result = EnvSchema.safeParse({
+			...base,
+			JWT_SECRET: SECRETO_VALIDO,
+			TOTP_ENCRYPTION_KEY: "corta",
+		});
+		expect(result.success).toBe(false);
 	});
 });

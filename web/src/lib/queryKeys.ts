@@ -6,6 +6,8 @@ export const queryKeys = {
 	auth: {
 		all: ["auth"] as const,
 		permissions: (userId: number) => ["auth", "permissions", userId] as const,
+		dosFactores: () => ["auth", "2fa"] as const,
+		sesiones: () => ["auth", "sesiones"] as const,
 	},
 	dashboard: {
 		all: ["dashboard"] as const,

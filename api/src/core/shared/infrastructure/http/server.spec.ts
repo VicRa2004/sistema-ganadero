@@ -77,6 +77,7 @@ describe("documentación de la API (M-6)", () => {
 					PATH: process.env.PATH as string,
 					DATABASE_URL: "postgresql://u:p@localhost:5432/d",
 					JWT_SECRET: "k9Zr2vQe7LpXw4TnB8cYd1HsFg6JmUa3",
+					TOTP_ENCRYPTION_KEY: "a".repeat(64),
 					...env,
 				},
 				stdout: "pipe",

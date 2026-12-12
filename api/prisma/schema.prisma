@@ -21,6 +21,11 @@ model User {
   bloqueadoHasta   DateTime? @map("usr_bloqueado_hasta")
   // Solo el registro público crea usuarios sin verificar; los que crea un admin ya lo están
   emailVerificado  Boolean   @default(true) @map("usr_email_verificado")
+  // 2FA TOTP: secreto cifrado (AES-256-GCM); solo cuenta si totpActivado
+  totpSecreto      String?   @map("usr_totp_secreto") @db.VarChar(255)
+  totpActivado     Boolean   @default(false) @map("usr_totp_activado")
+  // Último paso TOTP aceptado: impide reutilizar un código dentro de su ventana
+  totpUltimoPaso   Int?      @map("usr_totp_ultimo_paso")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt @map("updated_at")
 
@@ -29,6 +34,7 @@ model User {
   directPermissions UserPermission[]
   refreshTokens     RefreshToken[]
   tokensEmail       TokenEmail[]
+  codigosRecuperacion CodigoRecuperacion[]
   terrenos          Terreno[]
   veterinarios      Veterinario[]
   insumos           Insumo[]
@@ -156,12 +162,30 @@ model RefreshToken {
   expiresAt DateTime @map("rft_expires_at")
   revoked   Boolean  @default(false) @map("rft_revoked")
   createdAt DateTime @default(now()) @map("rft_created_at")
+  // Datos de la sesión (se copian al rotar el token): inicio, navegador e IP
+  iniciadaEn DateTime @default(now()) @map("rft_iniciada_en")
+  userAgent  String?  @map("rft_user_agent") @db.VarChar(255)
+  ip         String?  @map("rft_ip") @db.VarChar(64)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
   @@map("refresh_token")
+}
+
+/// Códigos de recuperación de un solo uso para el 2FA (solo se guarda su SHA-256)
+model CodigoRecuperacion {
+  id         Int       @id @default(autoincrement()) @map("cdr_id")
+  userId     Int       @map("cdr_fkuser")
+  codigoHash String    @map("cdr_codigo_hash") @db.VarChar(64)
+  usadoEn    DateTime? @map("cdr_usado_en")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codigoHash])
+  @@map("codigo_recuperacion")
 }
 
 // ─────────────────────────────────────────────

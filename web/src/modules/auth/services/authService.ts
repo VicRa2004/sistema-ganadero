@@ -1,10 +1,66 @@
 import { api } from "@/config/axios";
-import type { AuthResponse, PermissionDto, UserDto } from "../types";
+import type {
+	ActivacionDosFactores,
+	AuthResponse,
+	ConfiguracionDosFactores,
+	EstadoDosFactores,
+	LoginResponse,
+	PermissionDto,
+	SesionDto,
+	UserDto,
+} from "../types";
 
 export const authService = {
-	async login(credentials: Record<string, string>): Promise<AuthResponse> {
-		const { data } = await api.post<AuthResponse>("/auth/login", credentials);
+	async login(credentials: Record<string, string>): Promise<LoginResponse> {
+		const { data } = await api.post<LoginResponse>("/auth/login", credentials);
 		return data;
+	},
+
+	async verificarDosFactores(input: {
+		tokenDesafio: string;
+		codigo: string;
+	}): Promise<AuthResponse> {
+		const { data } = await api.post<AuthResponse>(
+			"/auth/2fa/login/verificar",
+			input,
+		);
+		return data;
+	},
+
+	/** Con tokenDesafio: durante el login (ADMIN obligado). Sin él: desde el perfil, con sesión. */
+	async configurarDosFactores(
+		tokenDesafio?: string,
+	): Promise<ConfiguracionDosFactores> {
+		const { data } = await api.post<ConfiguracionDosFactores>(
+			tokenDesafio ? "/auth/2fa/login/configurar" : "/auth/2fa/configurar",
+			{ tokenDesafio },
+		);
+		return data;
+	},
+
+	async activarDosFactores(input: {
+		tokenDesafio?: string;
+		codigo: string;
+	}): Promise<ActivacionDosFactores> {
+		const { data } = await api.post<ActivacionDosFactores>(
+			input.tokenDesafio ? "/auth/2fa/login/activar" : "/auth/2fa/activar",
+			input,
+		);
+		return data;
+	},
+
+	async estadoDosFactores(): Promise<EstadoDosFactores> {
+		const { data } = await api.get<EstadoDosFactores>("/auth/2fa");
+		return data;
+	},
+
+	async listarSesiones(): Promise<SesionDto[]> {
+		const { data } = await api.get<SesionDto[]>("/auth/sesiones");
+		return data;
+	},
+
+	async revocarSesion(id: number): Promise<void> {
+		await api.delete(`/auth/sesiones/${id}`);
 	},
 
 	/** Responde lo mismo exista o no el correo; la cuenta se activa al verificarlo. */

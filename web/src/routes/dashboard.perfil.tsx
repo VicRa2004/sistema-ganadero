@@ -4,6 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Bell, KeyRound, Loader2, UserCircle, UserPen } from "lucide-react";
 import { z } from "zod";
 import { CampoTexto } from "@/components/CampoTexto";
+import { SeguridadDosFactores } from "@/components/auth/SeguridadDosFactores";
+import { SesionesActivas } from "@/components/auth/SesionesActivas";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -210,6 +212,10 @@ function PerfilComponent() {
 							{isPending ? "Guardando..." : "Cambiar contraseña"}
 						</Button>
 					</form>
+					<div className="mt-8 space-y-8 border-t border-border pt-6">
+						<SeguridadDosFactores />
+						<SesionesActivas />
+					</div>
 				</TabsContent>
 
 				<TabsContent value="notificaciones" className="pt-4">

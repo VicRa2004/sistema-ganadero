@@ -34,7 +34,7 @@ export class PropietarioRouter {
 
 	private initRoutes() {
 		// Todas las rutas requieren token JWT válido
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 
 		// Endpoints protegidos con autenticación y permisos de propietario
 		this.router.get(

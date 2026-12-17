@@ -17,8 +17,8 @@ import { ObtenerTratamientoUseCase } from "./ObtenerTratamientoUseCase";
 import { RecetarTratamientoUseCase } from "./RecetarTratamientoUseCase";
 import { RegistrarAplicacionDiariaUseCase } from "./RegistrarAplicacionDiariaUseCase";
 
-const userActor: Actor = { id: 1, role: "USER" };
-const adminActor: Actor = { id: 99, role: "ADMIN" };
+const userActor: Actor = { id: 1, role: "USER", organizacionId: 101 };
+const adminActor: Actor = { id: 99, role: "ADMIN", organizacionId: 199 };
 
 const fechaInicio = new Date("2026-05-01T00:00:00.000Z");
 const fechaFin = new Date("2026-05-10T23:59:59.000Z");
@@ -42,18 +42,18 @@ const crearTratamiento = (activo = true) =>
 		},
 	);
 
-const crearInsumoMock = (stock: number, usuarioId = 1) => ({
+const crearInsumoMock = (stock: number, organizacionId = 101) => ({
 	getId: () => 5,
 	getStock: () => stock,
 	getNombre: () => "Oxitetraciclina",
 	getUnidadMedida: () => "ml",
-	getUsuarioId: () => usuarioId,
+	getOrganizacionId: () => organizacionId,
 });
 
-const crearVeterinarioMock = (usuarioId = 1) => ({
+const crearVeterinarioMock = (organizacionId = 101) => ({
 	getId: () => 2,
 	getNombre: () => "Dr. Morales",
-	getUsuarioId: () => usuarioId,
+	getOrganizacionId: () => organizacionId,
 });
 
 const crearGanadoMock = () => ({
@@ -122,8 +122,8 @@ describe("TratamientoMedico Application Layer & Use Cases", () => {
 		transactionRunner.run.mockClear();
 	});
 
-	describe("TratamientoAccessService (Aislamiento por usuario)", () => {
-		it("convierte GanadoNotFoundError en TratamientoMedicoNotFoundError (404) cuando el animal es de otro usuario", async () => {
+	describe("TratamientoAccessService (Aislamiento por rancho)", () => {
+		it("convierte GanadoNotFoundError en TratamientoMedicoNotFoundError (404) cuando el animal es de otro rancho", async () => {
 			tratamientoRepository.findById.mockResolvedValue(crearTratamiento());
 			ganadoAccessService.obtenerGanado.mockRejectedValue(
 				new GanadoNotFoundError(10),
@@ -134,9 +134,11 @@ describe("TratamientoMedico Application Layer & Use Cases", () => {
 			).rejects.toBeInstanceOf(TratamientoMedicoNotFoundError);
 		});
 
-		it("rechaza con 404 si el insumo o veterinario pertenece a otro usuario", async () => {
-			insumoRepository.findById.mockResolvedValue(crearInsumoMock(50, 2));
-			veterinarioRepository.findById.mockResolvedValue(crearVeterinarioMock(2));
+		it("rechaza con 404 si el insumo o veterinario pertenece a otro rancho", async () => {
+			insumoRepository.findById.mockResolvedValue(crearInsumoMock(50, 102));
+			veterinarioRepository.findById.mockResolvedValue(
+				crearVeterinarioMock(102),
+			);
 
 			await expect(
 				accessService.obtenerInsumo(5, userActor),
@@ -146,10 +148,10 @@ describe("TratamientoMedico Application Layer & Use Cases", () => {
 				accessService.obtenerVeterinario(2, userActor),
 			).rejects.toBeInstanceOf(VeterinarioNotFoundError);
 
-			// ADMIN sí puede acceder
+			// Tampoco el ADMIN de la plataforma, que no es miembro de ese rancho
 			await expect(
 				accessService.obtenerInsumo(5, adminActor),
-			).resolves.toBeDefined();
+			).rejects.toBeInstanceOf(InsumoNotFoundError);
 		});
 	});
 

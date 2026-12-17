@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import path from "node:path";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 import sharp from "sharp";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
@@ -21,7 +22,10 @@ describe.skipIf(!E2E_URL)("Fotos de ganado y adjuntos (e2e)", () => {
 	let app: App;
 	let prisma: Prisma;
 	const sufijo = Date.now();
-	const usuarios: Record<string, { id: number; token: string }> = {};
+	const usuarios: Record<
+		string,
+		{ id: number; token: string; organizacionId?: number }
+	> = {};
 	let ganadoId: number;
 	let tratamientoId: number;
 	let png: File;
@@ -67,7 +71,8 @@ describe.skipIf(!E2E_URL)("Fotos de ganado y adjuntos (e2e)", () => {
 				process.env.JWT_SECRET as string,
 				{ expiresIn: "15m" },
 			);
-			usuarios[clave] = { id: user.id, token };
+			const organizacionId = await crearRancho(prisma, user.id);
+			usuarios[clave] = { id: user.id, token, organizacionId };
 		}
 		const usuarioId = usuarios.a?.id as number;
 		const terreno = await prisma.terreno.create({
@@ -77,10 +82,15 @@ describe.skipIf(!E2E_URL)("Fotos de ganado y adjuntos (e2e)", () => {
 				extensionHectareas: 1,
 				capacidadMaxima: 10,
 				usuarioId,
+				organizacionId: usuarios.a?.organizacionId as number,
 			},
 		});
 		const propietario = await prisma.propietario.create({
-			data: { nombre: "P", usuarioId },
+			data: {
+				nombre: "P",
+				usuarioId,
+				organizacionId: usuarios.a?.organizacionId as number,
+			},
 		});
 		const raza =
 			(await prisma.raza.findFirst()) ??
@@ -95,6 +105,7 @@ describe.skipIf(!E2E_URL)("Fotos de ganado y adjuntos (e2e)", () => {
 				lote: "L",
 				fechaCaducidad: new Date("2030-01-01"),
 				usuarioId,
+				organizacionId: usuarios.a?.organizacionId as number,
 			},
 		});
 		ganadoId = (
@@ -107,6 +118,7 @@ describe.skipIf(!E2E_URL)("Fotos de ganado y adjuntos (e2e)", () => {
 					razaId: raza.id,
 					terrenoId: terreno.id,
 					propietarioId: propietario.id,
+					organizacionId: usuarios.a?.organizacionId as number,
 				},
 			})
 		).id;
@@ -126,11 +138,10 @@ describe.skipIf(!E2E_URL)("Fotos de ganado y adjuntos (e2e)", () => {
 
 	afterAll(async () => {
 		if (!prisma) return;
-		const ids = Object.values(usuarios).map((u) => u.id);
-		await prisma.tratamientoMedico.deleteMany({ where: { id: tratamientoId } });
-		await prisma.ganado.deleteMany({ where: { id: ganadoId } });
-		await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-		await prisma.user.deleteMany({ where: { id: { in: ids } } });
+		await borrarUsuariosYRanchos(
+			prisma,
+			Object.values(usuarios).map((u) => u.id),
+		);
 	});
 
 	const casos = [

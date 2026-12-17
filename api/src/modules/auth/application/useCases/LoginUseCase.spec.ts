@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { User } from "@/core/user/domain/User";
 import { BcryptPasswordHasherService } from "@/core/user/infrastructure/service/BcryptPasswordHasherService";
-import { DesafioDosFactoresService } from "../services/DesafioDosFactoresService";
+import type { DesafioDosFactoresService } from "../services/DesafioDosFactoresService";
 import { IssueSessionService } from "../services/IssueSessionService";
 import { LoginUseCase, MAX_INTENTOS_LOGIN } from "./LoginUseCase";
 

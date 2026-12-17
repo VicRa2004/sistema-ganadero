@@ -10,6 +10,7 @@ export class Terreno extends Entity {
 	private capacidadMaxima: number;
 	private imagenTerreno: string | null;
 	private usuarioId: number;
+	private organizacionId: number;
 	private poligono: Poligono | null;
 
 	private constructor(
@@ -20,6 +21,7 @@ export class Terreno extends Entity {
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
 		usuarioId: number,
+		organizacionId: number,
 		poligono: Poligono | null,
 	) {
 		super(id);
@@ -29,6 +31,7 @@ export class Terreno extends Entity {
 		this.capacidadMaxima = capacidadMaxima;
 		this.imagenTerreno = imagenTerreno;
 		this.usuarioId = usuarioId;
+		this.organizacionId = organizacionId;
 		this.poligono = poligono;
 	}
 
@@ -39,6 +42,7 @@ export class Terreno extends Entity {
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
 		usuarioId: number,
+		organizacionId: number,
 		poligono: Poligono | null = null,
 	): Terreno {
 		if (poligono) extensionHectareas = hectareasDePoligono(poligono);
@@ -67,6 +71,7 @@ export class Terreno extends Entity {
 			capacidadMaxima,
 			imagenTerreno,
 			usuarioId,
+			organizacionId,
 			poligono,
 		);
 	}
@@ -79,6 +84,7 @@ export class Terreno extends Entity {
 		capacidadMaxima: number,
 		imagenTerreno: string | null,
 		usuarioId: number,
+		organizacionId: number,
 		poligono: Poligono | null = null,
 	): Terreno {
 		return new Terreno(
@@ -89,6 +95,7 @@ export class Terreno extends Entity {
 			capacidadMaxima,
 			imagenTerreno,
 			usuarioId,
+			organizacionId,
 			poligono,
 		);
 	}
@@ -115,6 +122,10 @@ export class Terreno extends Entity {
 
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public getPoligono(): Poligono | null {

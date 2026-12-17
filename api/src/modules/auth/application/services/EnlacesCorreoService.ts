@@ -29,15 +29,10 @@ export class EnlacesCorreoService {
 		return this.tokenService.hashRefreshToken(token);
 	}
 
-	enviarVerificacion(user: User): Promise<void> {
-		return this.enviarConToken(
-			user,
-			"VERIFICACION",
-			"Verifica tu correo",
-			(url) =>
-				`Hola ${user.getName()}:\n\nConfirma tu correo para activar tu cuenta en Sistema Ganadero:\n${url}\n\nEl enlace vale 24 horas. Si no creaste la cuenta, ignora este mensaje.`,
-			"/verificar-correo",
-		);
+	/** Token aleatorio para un enlace y el hash con el que se guarda. */
+	nuevoToken(): { token: string; hash: string } {
+		const token = this.tokenService.generateRefreshToken();
+		return { token, hash: this.hash(token) };
 	}
 
 	enviarRecuperacion(user: User): Promise<void> {
@@ -51,12 +46,31 @@ export class EnlacesCorreoService {
 		);
 	}
 
-	/** Al registrarse con un correo que ya tiene cuenta verificada: se avisa al dueño, no al que registra. */
-	enviarAvisoCuentaExistente(user: User): Promise<void> {
-		return this.enviarSeguro({
-			para: user.getEmail(),
-			asunto: "Ya tienes una cuenta",
-			texto: `Hola ${user.getName()}:\n\nAlguien intentó registrarse con este correo, pero ya tienes una cuenta en Sistema Ganadero.\nSi olvidaste tu contraseña, recupérala en:\n${env.APP_URL}/recuperar-contrasena\n\nSi no fuiste tú, ignora este mensaje.`,
+	/** Al dueño de un rancho nuevo que aún no tenía cuenta, para que elija su contraseña. */
+	enviarAltaRancho(user: User, rancho: string): Promise<void> {
+		return this.enviarConToken(
+			user,
+			"RECUPERACION",
+			`Tu rancho ${rancho} ya está en Sistema Ganadero`,
+			(url) =>
+				`Hola ${user.getName()}:\n\nSe creó el rancho "${rancho}" y eres su dueño. Para entrar, elige tu contraseña en:\n${url}\n\nEl enlace vale 1 hora. Si caduca, pide otro con este mismo correo en:\n${env.APP_URL}/recuperar-contrasena`,
+			"/restablecer-contrasena",
+		);
+	}
+
+	/** Lanza si el correo no se pudo enviar: quien invita debe saberlo. */
+	enviarInvitacion(
+		invitacion: {
+			email: string;
+			organizacionNombre: string;
+			creadaPor: string;
+		},
+		token: string,
+	): Promise<void> {
+		return this.email.enviar({
+			para: invitacion.email,
+			asunto: `Invitación al rancho ${invitacion.organizacionNombre}`,
+			texto: `Hola:\n\n${invitacion.creadaPor} te invitó al rancho "${invitacion.organizacionNombre}" en Sistema Ganadero. Para unirte entra en:\n${env.APP_URL}/invitacion?token=${token}\n\nEl enlace vale 7 días y solo sirve una vez. Si no esperabas esta invitación, ignora este mensaje.`,
 		});
 	}
 
@@ -67,9 +81,9 @@ export class EnlacesCorreoService {
 		texto: (url: string) => string,
 		ruta: string,
 	): Promise<void> {
-		const token = this.tokenService.generateRefreshToken();
+		const { token, hash } = this.nuevoToken();
 		const expiraEn = new Date(Date.now() + HORAS_VALIDEZ[tipo] * 3_600_000);
-		await this.tokens.crear(user.getId(), tipo, this.hash(token), expiraEn);
+		await this.tokens.crear(user.getId(), tipo, hash, expiraEn);
 		const url = `${env.APP_URL}${ruta}?token=${token}`;
 		await this.enviarSeguro({
 			para: user.getEmail(),

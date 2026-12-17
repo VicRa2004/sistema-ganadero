@@ -1,7 +1,6 @@
 import { injectable } from "tsyringe";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/core/config/prisma";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import { Veterinario } from "../../domain/Veterinario";
 import type { VeterinarioFilters } from "../../domain/repository/VeterinarioFilters";
@@ -14,6 +13,7 @@ interface PrismaVeterinarioRecord {
 	cedulaProfesional: string;
 	especialidad: string | null;
 	usuarioId: number;
+	organizacionId: number;
 	deletedAt: Date | null;
 }
 
@@ -26,6 +26,7 @@ export class PrismaVeterinarioRepository implements VeterinarioRepository {
 			record.telefono,
 			record.cedulaProfesional,
 			record.usuarioId,
+			record.organizacionId,
 			record.especialidad,
 		);
 	}
@@ -38,10 +39,14 @@ export class PrismaVeterinarioRepository implements VeterinarioRepository {
 		return this.toDomain(record);
 	}
 
-	public async findByCedula(cedula: string): Promise<Veterinario | null> {
+	public async findByCedula(
+		cedula: string,
+		organizacionId: number,
+	): Promise<Veterinario | null> {
 		const record = await prisma.veterinario.findFirst({
 			where: {
 				cedulaProfesional: { equals: cedula, mode: "insensitive" },
+				organizacionId,
 			},
 		});
 		if (!record) return null;
@@ -68,10 +73,8 @@ export class PrismaVeterinarioRepository implements VeterinarioRepository {
 			};
 		}
 
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			whereClause.usuarioId = usuarioId;
-		}
+		const { organizacionId } = filters.actor;
+		whereClause.organizacionId = organizacionId;
 
 		const [records, totalItems] = await Promise.all([
 			prisma.veterinario.findMany({
@@ -104,6 +107,7 @@ export class PrismaVeterinarioRepository implements VeterinarioRepository {
 					cedulaProfesional: veterinario.getCedulaProfesional(),
 					especialidad: veterinario.getEspecialidad(),
 					usuarioId: veterinario.getUsuarioId(),
+					organizacionId: veterinario.getOrganizacionId(),
 				},
 			});
 			return this.toDomain(record);
@@ -117,6 +121,7 @@ export class PrismaVeterinarioRepository implements VeterinarioRepository {
 				cedulaProfesional: veterinario.getCedulaProfesional(),
 				especialidad: veterinario.getEspecialidad(),
 				usuarioId: veterinario.getUsuarioId(),
+				organizacionId: veterinario.getOrganizacionId(),
 			},
 		});
 		return this.toDomain(record);

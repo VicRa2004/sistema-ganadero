@@ -3,7 +3,7 @@ import type { Actor } from "@/core/shared/domain/Actor";
 import { Ganado } from "../../domain/Ganado";
 import { GanadoLinajeService } from "./GanadoLinajeService";
 
-const actor: Actor = { id: 1, role: "USER" };
+const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 
 const makeAnimal = (
 	id: number,
@@ -22,6 +22,7 @@ const makeAnimal = (
 		1,
 		1,
 		1,
+		101,
 		padreId,
 		madreId,
 		null,

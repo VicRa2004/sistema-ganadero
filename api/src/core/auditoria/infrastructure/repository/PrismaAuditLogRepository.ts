@@ -1,6 +1,7 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
 import type { Pagination } from "@/core/shared/domain/Pagination";
+import { Prisma } from "@/generated/prisma/client";
 import type {
 	AuditLogFilters,
 	AuditLogRegistro,
@@ -18,8 +19,18 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
 	async listar(
 		filters: AuditLogFilters,
 	): Promise<Pagination<AuditLogRegistro>> {
-		const { page, limit, usuarioId, metodo, ruta, desde, hasta } = filters;
+		const {
+			page,
+			limit,
+			organizacionId,
+			usuarioId,
+			metodo,
+			ruta,
+			desde,
+			hasta,
+		} = filters;
 		const where = {
+			...(organizacionId !== undefined && { organizacionId }),
 			...(usuarioId && { usuarioId }),
 			...(metodo && { metodo }),
 			...(ruta && { ruta: { contains: ruta } }),
@@ -40,21 +51,30 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
 		]);
 
 		return {
-			data: rows.map(({ usuario, usuarioId: _u, ...r }) => ({
-				...r,
-				usuario: usuario
-					? { id: usuario.id, nombre: usuario.name, email: usuario.email }
-					: null,
-			})),
+			data: rows.map(
+				({ usuario, usuarioId: _u, organizacionId: _o, ...r }) => ({
+					...r,
+					usuario: usuario
+						? { id: usuario.id, nombre: usuario.name, email: usuario.email }
+						: null,
+				}),
+			),
 			page,
 			totalItems,
 			totalPages: Math.ceil(totalItems / limit),
 		};
 	}
 
-	async usoPorUsuario(desde: Date): Promise<UsoUsuario[]> {
+	async usoPorUsuario(
+		desde: Date,
+		organizacionId?: number,
+	): Promise<UsoUsuario[]> {
 		const [usuarios, ultimas, porModulo] = await Promise.all([
 			prisma.user.findMany({
+				where:
+					organizacionId !== undefined
+						? { membresias: { some: { organizacionId } } }
+						: {},
 				orderBy: { name: "asc" },
 				select: {
 					id: true,
@@ -70,7 +90,10 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
 			}),
 			prisma.auditLog.groupBy({
 				by: ["usuarioId"],
-				where: { usuarioId: { not: null } },
+				where: {
+					usuarioId: { not: null },
+					...(organizacionId !== undefined && { organizacionId }),
+				},
 				_max: { fecha: true },
 			}),
 			// La ruta es /api/<modulo>/...: el tercer segmento identifica el módulo
@@ -82,6 +105,7 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
 					count(*)::int AS total
 				FROM audit_log
 				WHERE aud_fkusuario IS NOT NULL AND aud_fecha >= ${desde}
+					${organizacionId !== undefined ? Prisma.sql`AND aud_fkorganizacion = ${organizacionId}` : Prisma.empty}
 				GROUP BY 1, 2
 				ORDER BY total DESC`,
 		]);

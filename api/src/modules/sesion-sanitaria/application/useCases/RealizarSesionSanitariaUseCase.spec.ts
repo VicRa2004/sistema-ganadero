@@ -3,7 +3,7 @@ import type { Actor } from "@/core/shared/domain/Actor";
 import { ValidationError } from "@/core/shared/domain/error/ValidationError";
 import { RealizarSesionSanitariaUseCase } from "./RealizarSesionSanitariaUseCase";
 
-const actor: Actor = { id: 1, role: "USER" };
+const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 
 describe("RealizarSesionSanitariaUseCase", () => {
 	const sesionRepository = {

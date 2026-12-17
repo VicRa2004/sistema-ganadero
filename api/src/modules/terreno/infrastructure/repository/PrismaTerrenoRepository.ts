@@ -1,7 +1,6 @@
 import { injectable } from "tsyringe";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/core/config/prisma";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Poligono } from "../../domain/Poligono";
 import { Terreno } from "../../domain/Terreno";
@@ -17,6 +16,7 @@ interface PrismaTerrenoRecord {
 	imagenTerreno: string | null;
 	poligono: Prisma.JsonValue;
 	usuarioId: number;
+	organizacionId: number;
 	deletedAt: Date | null;
 }
 
@@ -31,6 +31,7 @@ export class PrismaTerrenoRepository implements TerrenoRepository {
 			record.capacidadMaxima,
 			record.imagenTerreno,
 			record.usuarioId,
+			record.organizacionId,
 			record.poligono as unknown as Poligono | null,
 		);
 	}
@@ -61,10 +62,8 @@ export class PrismaTerrenoRepository implements TerrenoRepository {
 			};
 		}
 
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			whereClause.usuarioId = usuarioId;
-		}
+		const { organizacionId } = filters.actor;
+		whereClause.organizacionId = organizacionId;
 
 		const [records, totalItems] = await Promise.all([
 			prisma.terreno.findMany({
@@ -99,6 +98,7 @@ export class PrismaTerrenoRepository implements TerrenoRepository {
 					imagenTerreno: terreno.getImagenTerreno(),
 					poligono: this.poligonoToJson(terreno),
 					usuarioId: terreno.getUsuarioId(),
+					organizacionId: terreno.getOrganizacionId(),
 				},
 			});
 			return this.toDomain(record);
@@ -114,6 +114,7 @@ export class PrismaTerrenoRepository implements TerrenoRepository {
 				imagenTerreno: terreno.getImagenTerreno(),
 				poligono: this.poligonoToJson(terreno),
 				usuarioId: terreno.getUsuarioId(),
+				organizacionId: terreno.getOrganizacionId(),
 			},
 		});
 		return this.toDomain(record);

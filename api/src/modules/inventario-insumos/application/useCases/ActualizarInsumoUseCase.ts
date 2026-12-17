@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { InsumoNotFoundError } from "../../domain/error/InsumoNotFoundError";
 import type { TipoInsumo } from "../../domain/TipoInsumo";
 import type { InsumoRepository } from "../../domain/repository/InsumoRepository";
@@ -21,8 +21,7 @@ export class ActualizarInsumoUseCase {
 	public async run(
 		id: number,
 		dto: ActualizarInsumoInputDto,
-		usuarioId: number,
-		rol: string,
+		actor: Actor,
 	): Promise<InsumoOutputDto> {
 		const insumo = await this.insumoRepository.findById(id);
 		if (!insumo) {
@@ -30,8 +29,8 @@ export class ActualizarInsumoUseCase {
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			insumo.getUsuarioId(),
+			actor,
+			insumo.getOrganizacionId(),
 			"No tienes permiso para modificar este insumo",
 		);
 

@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type {
 	RentabilidadAnimalDto,
 	RentabilidadResumenDto,
@@ -20,11 +20,11 @@ export class PrismaRentabilidadQuery implements RentabilidadQuery {
 		ganadoId: number,
 		actor: Actor,
 	): Promise<RentabilidadAnimalDto> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const ganado = await prisma.ganado.findFirstOrThrow({
 			where: {
 				id: ganadoId,
-				...(usuarioId !== undefined && { terreno: { usuarioId } }),
+				organizacionId,
 			},
 			select: { id: true, identificador: true },
 		});
@@ -88,7 +88,7 @@ export class PrismaRentabilidadQuery implements RentabilidadQuery {
 		filters: RentabilidadFilters,
 		actor: Actor,
 	): Promise<RentabilidadResumenDto> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const fechaWhere =
 			filters.desde || filters.hasta
 				? {
@@ -100,7 +100,7 @@ export class PrismaRentabilidadQuery implements RentabilidadQuery {
 		const [transacciones, gastos, movimientos, terrenos] = await Promise.all([
 			prisma.transaccion.findMany({
 				where: {
-					...(usuarioId !== undefined && { usuarioId }),
+					organizacionId,
 					...(fechaWhere && { fecha: fechaWhere }),
 				},
 				include: {
@@ -119,7 +119,7 @@ export class PrismaRentabilidadQuery implements RentabilidadQuery {
 			}),
 			prisma.gasto.findMany({
 				where: {
-					...(usuarioId !== undefined && { usuarioId }),
+					organizacionId,
 					...(fechaWhere && { fecha: fechaWhere }),
 				},
 				include: {
@@ -134,7 +134,7 @@ export class PrismaRentabilidadQuery implements RentabilidadQuery {
 					tipo: "SALIDA",
 					insumo: {
 						deletedAt: null,
-						...(usuarioId !== undefined && { usuarioId }),
+						organizacionId,
 					},
 					...(fechaWhere && { fecha: fechaWhere }),
 				},
@@ -146,7 +146,7 @@ export class PrismaRentabilidadQuery implements RentabilidadQuery {
 				},
 			}),
 			prisma.terreno.findMany({
-				where: usuarioId !== undefined ? { usuarioId } : {},
+				where: { organizacionId },
 				select: { id: true, nombre: true },
 			}),
 		]);

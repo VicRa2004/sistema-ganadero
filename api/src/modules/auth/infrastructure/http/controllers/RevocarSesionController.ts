@@ -19,7 +19,7 @@ export class RevocarSesionController extends BaseController {
 			if (!Number.isSafeInteger(id) || id <= 0) {
 				throw new BaseError("Sesión no encontrada", 404);
 			}
-			await this.useCase.run(this.getActor(c).id, id);
+			await this.useCase.run(this.getUsuarioId(c), id);
 			return this.ok(c, { message: "Sesión cerrada" });
 		});
 	};

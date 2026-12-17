@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { inject, injectable } from "tsyringe";
-import { env } from "@/core/config/env";
-import { errorResponse } from "@/core/shared/infrastructure/http/errorResponses";
+import type { ConsultarInvitacionController } from "@/core/organizacion/infrastructure/http/controllers/InvitacionControllers";
 import {
 	getClientIp,
 	rateLimit,
@@ -61,6 +60,8 @@ export class AuthRouter {
 		private readonly listarSesionesController: ListarSesionesController,
 		@inject("RevocarSesionController")
 		private readonly revocarSesionController: RevocarSesionController,
+		@inject("ConsultarInvitacionController")
+		private readonly consultarInvitacionController: ConsultarInvitacionController,
 	) {
 		this.router = new Hono();
 		this.initRoutes();
@@ -91,12 +92,15 @@ export class AuthRouter {
 			skipSuccessfulRequests: true,
 			message: "Demasiados intentos de inicio de sesión, inténtalo más tarde",
 		});
-		// Registro: 4 por IP cada hora
+		// Registro con invitación: 10 intentos fallidos por IP cada hora
 		const registroPorIp = rateLimit({
 			windowMs: UNA_HORA,
-			max: 4,
+			max: 10,
+			skipSuccessfulRequests: true,
 			message: "Demasiados registros desde esta dirección, inténtalo más tarde",
 		});
+		// Consultar una invitación: 30 por IP cada 15 minutos
+		const invitacionPorIp = rateLimit({ windowMs: QUINCE_MINUTOS, max: 30 });
 		// Refresh: 30 por IP cada 15 minutos
 		const refreshPorIp = rateLimit({ windowMs: QUINCE_MINUTOS, max: 30 });
 		// Cambio de contraseña: 5 por IP cada 15 minutos
@@ -299,10 +303,28 @@ export class AuthRouter {
 
 		/**
 		 * @openapi
+		 * /api/auth/invitacion:
+		 *   post:
+		 *     tags: [Auth]
+		 *     summary: Datos de una invitación a partir de su token
+		 *     responses:
+		 *       200:
+		 *         description: Rancho, correo invitado, rol y si ese correo ya tiene cuenta
+		 *       400:
+		 *         description: Invitación inválida, usada o caducada
+		 */
+		this.router.post(
+			"/invitacion",
+			invitacionPorIp,
+			this.consultarInvitacionController.run,
+		);
+
+		/**
+		 * @openapi
 		 * /api/auth/register:
 		 *   post:
 		 *     tags: [Auth]
-		 *     summary: Registrar un nuevo usuario
+		 *     summary: Crear una cuenta con una invitación (no hay registro público)
 		 *     requestBody:
 		 *       required: true
 		 *       content:
@@ -310,33 +332,21 @@ export class AuthRouter {
 		 *           schema:
 		 *             type: object
 		 *             properties:
-		 *               email:
-		 *                 type: string
-		 *               password:
+		 *               token:
 		 *                 type: string
 		 *               name:
 		 *                 type: string
+		 *               password:
+		 *                 type: string
 		 *     responses:
-		 *       202:
-		 *         description: Respuesta genérica (exista o no el correo); se envía un enlace de verificación.
-		 *       403:
-		 *         description: Registro público deshabilitado (ALLOW_PUBLIC_REGISTER=false)
+		 *       201:
+		 *         description: Cuenta creada con el correo invitado y unida al rancho
+		 *       400:
+		 *         description: Invitación inválida, usada o caducada
+		 *       409:
+		 *         description: El correo ya tiene cuenta; se acepta iniciando sesión
 		 */
-		this.router.post(
-			"/register",
-			async (c, next) => {
-				if (!env.ALLOW_PUBLIC_REGISTER) {
-					return errorResponse(
-						c,
-						403,
-						"El registro público está deshabilitado",
-					);
-				}
-				await next();
-			},
-			registroPorIp,
-			this.registerController.run,
-		);
+		this.router.post("/register", registroPorIp, this.registerController.run);
 
 		/**
 		 * @openapi

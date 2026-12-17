@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type { AutonomiaAlimentoDto } from "../../application/dtos/AlimentacionDto";
 import type { AutonomiaAlimentoQuery } from "../../application/queries/AutonomiaAlimentoQuery";
 
@@ -9,13 +9,13 @@ export class PrismaAutonomiaAlimentoQuery implements AutonomiaAlimentoQuery {
 	public async obtenerAutonomia(
 		actor?: Actor,
 	): Promise<AutonomiaAlimentoDto[]> {
-		const usuarioId = actor ? usuarioIdDeFiltro(actor) : undefined;
+		const organizacionId = actor?.organizacionId;
 
 		const raciones = await prisma.racionAlimentacion.findMany({
 			where: {
 				activo: true,
 				insumo: { deletedAt: null, tipo: "ALIMENTO" },
-				...(usuarioId !== undefined && { usuarioId }),
+				...(organizacionId !== undefined && { organizacionId }),
 			},
 			include: {
 				insumo: {
@@ -24,7 +24,7 @@ export class PrismaAutonomiaAlimentoQuery implements AutonomiaAlimentoQuery {
 						nombre: true,
 						unidadMedida: true,
 						stock: true,
-						usuarioId: true,
+						organizacionId: true,
 					},
 				},
 			},
@@ -84,7 +84,7 @@ export class PrismaAutonomiaAlimentoQuery implements AutonomiaAlimentoQuery {
 				consumoDiarioEsperado: number;
 				umbralAlertaDias: number;
 				racionesActivas: number;
-				usuarioId: number;
+				organizacionId: number;
 			}
 		>();
 
@@ -106,7 +106,7 @@ export class PrismaAutonomiaAlimentoQuery implements AutonomiaAlimentoQuery {
 					consumoDiarioEsperado: consumo,
 					umbralAlertaDias: r.diasAlertaAutonomia,
 					racionesActivas: 1,
-					usuarioId: r.insumo.usuarioId,
+					organizacionId: r.insumo.organizacionId,
 				});
 			} else {
 				actual.consumoDiarioEsperado += consumo;
@@ -133,7 +133,7 @@ export class PrismaAutonomiaAlimentoQuery implements AutonomiaAlimentoQuery {
 				enAlerta:
 					diasAutonomia !== null && diasAutonomia <= item.umbralAlertaDias,
 				racionesActivas: item.racionesActivas,
-				usuarioId: item.usuarioId,
+				organizacionId: item.organizacionId,
 			};
 		});
 	}

@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { db } from "@/core/config/transaction";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import type { TipoTransaccion } from "../../domain/CategoriaGasto";
@@ -20,6 +19,7 @@ interface PrismaTransaccionRecord {
 	documentoAdjunto: string | null;
 	observaciones: string | null;
 	usuarioId: number;
+	organizacionId: number;
 	detalles: Array<{
 		id: number;
 		transaccionId: number;
@@ -45,6 +45,7 @@ export class PrismaTransaccionRepository implements TransaccionRepository {
 			documentoAdjunto: record.documentoAdjunto,
 			observaciones: record.observaciones,
 			usuarioId: record.usuarioId,
+			organizacionId: record.organizacionId,
 			detalles: record.detalles.map((d) =>
 				TransaccionGanado.reconstitute({
 					id: d.id,
@@ -78,6 +79,7 @@ export class PrismaTransaccionRepository implements TransaccionRepository {
 				documentoAdjunto: t.getDocumentoAdjunto(),
 				observaciones: t.getObservaciones(),
 				usuarioId: t.getUsuarioId(),
+				organizacionId: t.getOrganizacionId(),
 				detalles: {
 					create: t.getDetalles().map((d) => ({
 						ganadoId: d.getGanadoId(),
@@ -106,8 +108,8 @@ export class PrismaTransaccionRepository implements TransaccionRepository {
 	): Promise<Pagination<Transaccion>> {
 		const skip = (filters.page - 1) * filters.limit;
 		const where: Prisma.TransaccionWhereInput = {};
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) where.usuarioId = usuarioId;
+		const { organizacionId } = filters.actor;
+		where.organizacionId = organizacionId;
 		if (filters.tipo) where.tipo = filters.tipo;
 		if (filters.desde || filters.hasta) {
 			where.fecha = {

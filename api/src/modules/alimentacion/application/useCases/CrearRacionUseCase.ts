@@ -37,6 +37,7 @@ export class CrearRacionUseCase {
 			activo: dto.activo,
 			observaciones: dto.observaciones,
 			usuarioId: actor.id,
+			organizacionId: actor.organizacionId,
 		});
 
 		const saved = await this.alimentacionRepository.saveRacion(racion);

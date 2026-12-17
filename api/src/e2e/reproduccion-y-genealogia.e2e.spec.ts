@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -21,7 +22,10 @@ describe.skipIf(!E2E_URL)(
 		let prisma: Prisma;
 
 		const sufijo = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-		const usuarios: Record<string, { id: number; token: string }> = {};
+		const usuarios: Record<
+			string,
+			{ id: number; token: string; organizacionId?: number }
+		> = {};
 		let razaId = 0;
 		let terrenoId = 0;
 		let propietarioId = 0;
@@ -40,7 +44,8 @@ describe.skipIf(!E2E_URL)(
 				process.env.JWT_SECRET as string,
 				{ expiresIn: "15m" },
 			);
-			usuarios[clave] = { id: user.id, token };
+			const organizacionId = await crearRancho(prisma, user.id);
+			usuarios[clave] = { id: user.id, token, organizacionId };
 		};
 
 		const call = (
@@ -112,34 +117,27 @@ describe.skipIf(!E2E_URL)(
 						extensionHectareas: 50,
 						capacidadMaxima: 30,
 						usuarioId: usuarioAId,
+						organizacionId: usuarios.a?.organizacionId as number,
 					},
 				})
 			).id;
 			propietarioId = (
 				await prisma.propietario.create({
-					data: { nombre: `Prop-${sufijo}`, usuarioId: usuarioAId },
+					data: {
+						nombre: `Prop-${sufijo}`,
+						usuarioId: usuarioAId,
+						organizacionId: usuarios.a?.organizacionId as number,
+					},
 				})
 			).id;
 		});
 
 		afterAll(async () => {
-			const ids = Object.values(usuarios).map((u) => u.id);
-			await prisma.eventoReproductivo.deleteMany({
-				where: { hembra: { terreno: { usuarioId: { in: ids } } } },
-			});
-			await prisma.ganado.updateMany({
-				where: { terreno: { usuarioId: { in: ids } } },
-				data: { padreId: null, madreId: null, partoEventoId: null },
-			});
-			await prisma.ganado.deleteMany({
-				where: { terreno: { usuarioId: { in: ids } } },
-			});
-			await prisma.terreno.deleteMany({ where: { usuarioId: { in: ids } } });
-			await prisma.propietario.deleteMany({
-				where: { usuarioId: { in: ids } },
-			});
-			await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-			await prisma.user.deleteMany({ where: { id: { in: ids } } });
+			if (!prisma) return;
+			await borrarUsuariosYRanchos(
+				prisma,
+				Object.values(usuarios).map((u) => u.id),
+			);
 		});
 
 		it("flujo reproductivo completo: monta -> diagnóstico -> parto con cría -> indicadores", async () => {

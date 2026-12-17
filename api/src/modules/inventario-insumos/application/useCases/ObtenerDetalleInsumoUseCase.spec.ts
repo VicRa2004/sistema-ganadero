@@ -27,6 +27,7 @@ describe("ObtenerDetalleInsumoUseCase", () => {
 								"L-1",
 								new Date("2027-01-01"),
 								1,
+								101,
 							)
 						: null,
 				),
@@ -42,7 +43,11 @@ describe("ObtenerDetalleInsumoUseCase", () => {
 	});
 
 	it("debe retornar el DTO del insumo si existe", async () => {
-		const result = await useCase.run(1, 1, "USER");
+		const result = await useCase.run(1, {
+			id: 1,
+			role: "USER",
+			organizacionId: 101,
+		});
 
 		expect(repository.findById).toHaveBeenCalledWith(1);
 		expect(result.id).toBe(1);
@@ -50,6 +55,8 @@ describe("ObtenerDetalleInsumoUseCase", () => {
 	});
 
 	it("debe lanzar InsumoNotFoundError si el insumo no existe", async () => {
-		expect(useCase.run(999, 1, "USER")).rejects.toThrow(InsumoNotFoundError);
+		expect(
+			useCase.run(999, { id: 1, role: "USER", organizacionId: 101 }),
+		).rejects.toThrow(InsumoNotFoundError);
 	});
 });

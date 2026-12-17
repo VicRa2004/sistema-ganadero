@@ -27,6 +27,7 @@ describe("ActualizarInsumoUseCase", () => {
 								"LOT-VIEJO",
 								new Date("2027-01-01"),
 								1,
+								101,
 							)
 						: null,
 				),
@@ -49,8 +50,7 @@ describe("ActualizarInsumoUseCase", () => {
 				stockMinimo: 25,
 				lote: "LOT-NUEVO",
 			},
-			1,
-			"USER",
+			{ id: 1, role: "USER", organizacionId: 101 },
 		);
 
 		expect(repository.findById).toHaveBeenCalledWith(1);
@@ -61,8 +61,12 @@ describe("ActualizarInsumoUseCase", () => {
 	});
 
 	it("debe lanzar InsumoNotFoundError si el insumo no existe", async () => {
-		expect(useCase.run(999, { nombre: "Test" }, 1, "USER")).rejects.toThrow(
-			InsumoNotFoundError,
-		);
+		expect(
+			useCase.run(
+				999,
+				{ nombre: "Test" },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow(InsumoNotFoundError);
 	});
 });

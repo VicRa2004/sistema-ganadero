@@ -46,8 +46,12 @@ self.addEventListener("fetch", (e) => {
 		// SPA: cualquier ruta sirve el mismo index.html
 		e.respondWith(redPrimero(request, CACHE_APP, "/index.html"));
 	} else if (url.pathname.startsWith("/api/")) {
-		if (!url.pathname.startsWith("/api/auth/"))
-			e.respondWith(redPrimero(request, CACHE_API));
+		if (!url.pathname.startsWith("/api/auth/")) {
+			// Cada rancho guarda sus respuestas aparte: la misma URL da datos distintos
+			const rancho = request.headers.get("X-Organizacion-Id") ?? "";
+			url.searchParams.set("__rancho", rancho);
+			e.respondWith(redPrimero(request, CACHE_API, url.href));
+		}
 	} else if (url.pathname.startsWith("/assets/")) {
 		// Con hash en el nombre: nunca cambian
 		e.respondWith(

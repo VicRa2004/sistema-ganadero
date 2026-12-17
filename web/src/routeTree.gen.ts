@@ -11,14 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerificarCorreoRouteImport } from './routes/verificar-correo'
 import { Route as RestablecerContrasenaRouteImport } from './routes/restablecer-contrasena'
-import { Route as RegisterRouteImport } from './routes/register'
 import { Route as RecuperarContrasenaRouteImport } from './routes/recuperar-contrasena'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardReproduccionRouteImport } from './routes/dashboard.reproduccion'
+import { Route as DashboardRanchosRouteImport } from './routes/dashboard.ranchos'
 import { Route as DashboardPerfilRouteImport } from './routes/dashboard.perfil'
+import { Route as DashboardMiembrosRouteImport } from './routes/dashboard.miembros'
 import { Route as DashboardVeterinariosIndexRouteImport } from './routes/dashboard.veterinarios.index'
 import { Route as DashboardUsuariosIndexRouteImport } from './routes/dashboard.usuarios.index'
 import { Route as DashboardTratamientosMedicosIndexRouteImport } from './routes/dashboard.tratamientos-medicos.index'
@@ -51,11 +53,6 @@ const RestablecerContrasenaRoute = RestablecerContrasenaRouteImport.update({
   path: '/restablecer-contrasena',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RegisterRoute = RegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RecuperarContrasenaRoute = RecuperarContrasenaRouteImport.update({
   id: '/recuperar-contrasena',
   path: '/recuperar-contrasena',
@@ -64,6 +61,11 @@ const RecuperarContrasenaRoute = RecuperarContrasenaRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitacionRoute = InvitacionRouteImport.update({
+  id: '/invitacion',
+  path: '/invitacion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -86,9 +88,19 @@ const DashboardReproduccionRoute = DashboardReproduccionRouteImport.update({
   path: '/reproduccion',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardRanchosRoute = DashboardRanchosRouteImport.update({
+  id: '/ranchos',
+  path: '/ranchos',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardPerfilRoute = DashboardPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMiembrosRoute = DashboardMiembrosRouteImport.update({
+  id: '/miembros',
+  path: '/miembros',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardVeterinariosIndexRoute =
@@ -209,12 +221,14 @@ const DashboardGanadoIdRoute = DashboardGanadoIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/recuperar-contrasena': typeof RecuperarContrasenaRoute
-  '/register': typeof RegisterRoute
   '/restablecer-contrasena': typeof RestablecerContrasenaRoute
   '/verificar-correo': typeof VerificarCorreoRoute
+  '/dashboard/miembros': typeof DashboardMiembrosRoute
   '/dashboard/perfil': typeof DashboardPerfilRoute
+  '/dashboard/ranchos': typeof DashboardRanchosRoute
   '/dashboard/reproduccion': typeof DashboardReproduccionRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/ganado/$id': typeof DashboardGanadoIdRoute
@@ -241,12 +255,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/recuperar-contrasena': typeof RecuperarContrasenaRoute
-  '/register': typeof RegisterRoute
   '/restablecer-contrasena': typeof RestablecerContrasenaRoute
   '/verificar-correo': typeof VerificarCorreoRoute
+  '/dashboard/miembros': typeof DashboardMiembrosRoute
   '/dashboard/perfil': typeof DashboardPerfilRoute
+  '/dashboard/ranchos': typeof DashboardRanchosRoute
   '/dashboard/reproduccion': typeof DashboardReproduccionRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/ganado/$id': typeof DashboardGanadoIdRoute
@@ -275,12 +291,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/recuperar-contrasena': typeof RecuperarContrasenaRoute
-  '/register': typeof RegisterRoute
   '/restablecer-contrasena': typeof RestablecerContrasenaRoute
   '/verificar-correo': typeof VerificarCorreoRoute
+  '/dashboard/miembros': typeof DashboardMiembrosRoute
   '/dashboard/perfil': typeof DashboardPerfilRoute
+  '/dashboard/ranchos': typeof DashboardRanchosRoute
   '/dashboard/reproduccion': typeof DashboardReproduccionRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/ganado/$id': typeof DashboardGanadoIdRoute
@@ -310,12 +328,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/invitacion'
     | '/login'
     | '/recuperar-contrasena'
-    | '/register'
     | '/restablecer-contrasena'
     | '/verificar-correo'
+    | '/dashboard/miembros'
     | '/dashboard/perfil'
+    | '/dashboard/ranchos'
     | '/dashboard/reproduccion'
     | '/dashboard/'
     | '/dashboard/ganado/$id'
@@ -342,12 +362,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/invitacion'
     | '/login'
     | '/recuperar-contrasena'
-    | '/register'
     | '/restablecer-contrasena'
     | '/verificar-correo'
+    | '/dashboard/miembros'
     | '/dashboard/perfil'
+    | '/dashboard/ranchos'
     | '/dashboard/reproduccion'
     | '/dashboard'
     | '/dashboard/ganado/$id'
@@ -375,12 +397,14 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/invitacion'
     | '/login'
     | '/recuperar-contrasena'
-    | '/register'
     | '/restablecer-contrasena'
     | '/verificar-correo'
+    | '/dashboard/miembros'
     | '/dashboard/perfil'
+    | '/dashboard/ranchos'
     | '/dashboard/reproduccion'
     | '/dashboard/'
     | '/dashboard/ganado/$id'
@@ -409,9 +433,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  InvitacionRoute: typeof InvitacionRoute
   LoginRoute: typeof LoginRoute
   RecuperarContrasenaRoute: typeof RecuperarContrasenaRoute
-  RegisterRoute: typeof RegisterRoute
   RestablecerContrasenaRoute: typeof RestablecerContrasenaRoute
   VerificarCorreoRoute: typeof VerificarCorreoRoute
 }
@@ -432,13 +456,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RestablecerContrasenaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/register': {
-      id: '/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/recuperar-contrasena': {
       id: '/recuperar-contrasena'
       path: '/recuperar-contrasena'
@@ -451,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitacion': {
+      id: '/invitacion'
+      path: '/invitacion'
+      fullPath: '/invitacion'
+      preLoaderRoute: typeof InvitacionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -481,11 +505,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReproduccionRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/ranchos': {
+      id: '/dashboard/ranchos'
+      path: '/ranchos'
+      fullPath: '/dashboard/ranchos'
+      preLoaderRoute: typeof DashboardRanchosRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/perfil': {
       id: '/dashboard/perfil'
       path: '/perfil'
       fullPath: '/dashboard/perfil'
       preLoaderRoute: typeof DashboardPerfilRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/miembros': {
+      id: '/dashboard/miembros'
+      path: '/miembros'
+      fullPath: '/dashboard/miembros'
+      preLoaderRoute: typeof DashboardMiembrosRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/veterinarios/': {
@@ -639,7 +677,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
+  DashboardMiembrosRoute: typeof DashboardMiembrosRoute
   DashboardPerfilRoute: typeof DashboardPerfilRoute
+  DashboardRanchosRoute: typeof DashboardRanchosRoute
   DashboardReproduccionRoute: typeof DashboardReproduccionRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardGanadoIdRoute: typeof DashboardGanadoIdRoute
@@ -666,7 +706,9 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardMiembrosRoute: DashboardMiembrosRoute,
   DashboardPerfilRoute: DashboardPerfilRoute,
+  DashboardRanchosRoute: DashboardRanchosRoute,
   DashboardReproduccionRoute: DashboardReproduccionRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardGanadoIdRoute: DashboardGanadoIdRoute,
@@ -701,9 +743,9 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  InvitacionRoute: InvitacionRoute,
   LoginRoute: LoginRoute,
   RecuperarContrasenaRoute: RecuperarContrasenaRoute,
-  RegisterRoute: RegisterRoute,
   RestablecerContrasenaRoute: RestablecerContrasenaRoute,
   VerificarCorreoRoute: VerificarCorreoRoute,
 }

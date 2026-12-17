@@ -1,7 +1,7 @@
 import { injectable } from "tsyringe";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/core/config/transaction";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import { Insumo } from "../../domain/Insumo";
 import type { TipoInsumo } from "../../domain/TipoInsumo";
@@ -20,6 +20,7 @@ interface PrismaInsumoRecord {
 	periodoRetiroDias: number;
 	costoUnitario: Prisma.Decimal;
 	usuarioId: number;
+	organizacionId: number;
 	deletedAt: Date | null;
 }
 
@@ -36,6 +37,7 @@ export class PrismaInsumoRepository implements InsumoRepository {
 			record.lote,
 			record.fechaCaducidad,
 			record.usuarioId,
+			record.organizacionId,
 			record.periodoRetiroDias ?? 0,
 			record.costoUnitario?.toNumber() ?? 0,
 		);
@@ -53,10 +55,8 @@ export class PrismaInsumoRepository implements InsumoRepository {
 		const skip = (filters.page - 1) * filters.limit;
 		const whereClause: Prisma.InsumoWhereInput = {};
 
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			whereClause.usuarioId = usuarioId;
-		}
+		const { organizacionId } = filters.actor;
+		whereClause.organizacionId = organizacionId;
 
 		if (filters.nombre && filters.nombre.trim() !== "") {
 			whereClause.nombre = {
@@ -97,10 +97,8 @@ export class PrismaInsumoRepository implements InsumoRepository {
 		const whereClause: Prisma.InsumoWhereInput = {
 			stock: { lte: db().insumo.fields.stockMinimo },
 		};
-		const usuarioId = usuarioIdDeFiltro(actor);
-		if (usuarioId !== undefined) {
-			whereClause.usuarioId = usuarioId;
-		}
+		const { organizacionId } = actor;
+		whereClause.organizacionId = organizacionId;
 
 		const records = await db().insumo.findMany({
 			where: whereClause,
@@ -126,6 +124,7 @@ export class PrismaInsumoRepository implements InsumoRepository {
 					periodoRetiroDias: insumo.getPeriodoRetiroDias(),
 					costoUnitario: insumo.getCostoUnitario(),
 					usuarioId: insumo.getUsuarioId(),
+					organizacionId: insumo.getOrganizacionId(),
 				},
 			});
 			return this.toDomain(record as unknown as PrismaInsumoRecord);
@@ -144,6 +143,7 @@ export class PrismaInsumoRepository implements InsumoRepository {
 				periodoRetiroDias: insumo.getPeriodoRetiroDias(),
 				costoUnitario: insumo.getCostoUnitario(),
 				usuarioId: insumo.getUsuarioId(),
+				organizacionId: insumo.getOrganizacionId(),
 			},
 		});
 		return this.toDomain(record as unknown as PrismaInsumoRecord);

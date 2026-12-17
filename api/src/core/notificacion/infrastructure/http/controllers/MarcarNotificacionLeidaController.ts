@@ -18,7 +18,7 @@ export class MarcarNotificacionLeidaController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const actor = this.getActor(c);
 			const { id } = validate(notificacionIdSchema, { id: c.req.param("id") });
-			const result = await this.useCase.run(id, actor.id);
+			const result = await this.useCase.run(id, actor);
 			return this.ok(c, result);
 		});
 	};

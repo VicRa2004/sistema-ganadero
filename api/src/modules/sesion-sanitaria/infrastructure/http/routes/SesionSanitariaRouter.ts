@@ -70,7 +70,7 @@ export class SesionSanitariaRouter {
 
 	private initRoutes() {
 		// Todas las rutas requieren token JWT válido
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 
 		this.router.get(
 			"/",

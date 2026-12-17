@@ -17,6 +17,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-001",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 
 		expect(insumo.getNombre()).toBe("Ivermectina 1%");
@@ -42,6 +43,7 @@ describe("Entidad de Dominio: Insumo", () => {
 				"LOT-001",
 				fechaCaducidad,
 				usuarioId,
+				101,
 			),
 		).toThrow("El nombre del insumo no puede estar vacío");
 	});
@@ -57,6 +59,7 @@ describe("Entidad de Dominio: Insumo", () => {
 				"LOT-001",
 				fechaCaducidad,
 				usuarioId,
+				101,
 			),
 		).toThrow("El stock inicial no puede ser negativo");
 	});
@@ -72,6 +75,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-002",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 
 		expect(insumo.getId()).toBe(42);
@@ -91,6 +95,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-003",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 
 		insumo.adicionarStock(150);
@@ -109,6 +114,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-003",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 
 		expect(() => insumo.adicionarStock(0)).toThrow(InsumoCantidadInvalidaError);
@@ -128,6 +134,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-003",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 
 		insumo.descontarStock(40);
@@ -147,6 +154,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-004",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 
 		expect(() => insumo.descontarStock(50)).toThrow(
@@ -164,6 +172,7 @@ describe("Entidad de Dominio: Insumo", () => {
 			"LOT-005",
 			fechaCaducidad,
 			usuarioId,
+			101,
 		);
 		expect(insumo.getCostoUnitario()).toBe(0);
 
@@ -177,6 +186,7 @@ describe("Entidad de Dominio: Insumo", () => {
 				"LOT-005",
 				fechaCaducidad,
 				usuarioId,
+				101,
 				0,
 				-10,
 			),

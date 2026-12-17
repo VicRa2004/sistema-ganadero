@@ -19,7 +19,7 @@ export class LoteAccessService {
 
 	public async obtenerLote(id: number, actor: Actor): Promise<Lote> {
 		const lote = await this.loteRepository.findById(id);
-		if (!lote || !puedeAcceder(actor, lote.getUsuarioId())) {
+		if (!lote || !puedeAcceder(actor, lote.getOrganizacionId())) {
 			throw new LoteNotFoundError(id);
 		}
 		return lote;
@@ -30,7 +30,7 @@ export class LoteAccessService {
 		actor: Actor,
 	): Promise<LoteDetailRecord> {
 		const detail = await this.loteRepository.findDetailById(id);
-		if (!detail || !puedeAcceder(actor, detail.lote.getUsuarioId())) {
+		if (!detail || !puedeAcceder(actor, detail.lote.getOrganizacionId())) {
 			throw new LoteNotFoundError(id);
 		}
 		return detail;

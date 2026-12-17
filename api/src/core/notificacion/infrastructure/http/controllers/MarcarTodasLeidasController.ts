@@ -15,7 +15,7 @@ export class MarcarTodasLeidasController extends BaseController {
 	public run = async (c: Context): Promise<Response> => {
 		return this.executeSafely(c, async () => {
 			const actor = this.getActor(c);
-			const result = await this.useCase.run(actor.id);
+			const result = await this.useCase.run(actor);
 			return this.ok(c, result);
 		});
 	};

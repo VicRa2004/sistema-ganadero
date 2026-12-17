@@ -31,15 +31,16 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/lib/useTheme";
 import { cn } from "@/lib/utils";
-import { ALLOW_PUBLIC_REGISTER } from "@/config/features";
 
 export function Navbar() {
 	const user = useAuthStore((state) => state.user);
 	const isAuthenticated = useAuthStore((state) => !!state.accessToken);
+	const organizacionId = useAuthStore((state) => state.organizacionId);
 
 	const navigate = useNavigate();
 	const { can } = usePermissions();
-	const canSearch = isAuthenticated && can("ganado", "read");
+	const conRancho = isAuthenticated && organizacionId !== null;
+	const canSearch = conRancho && can("ganado", "read");
 	const { mutate: logout, isPending: isLoggingOut } = useLogout();
 	const [showMobileSearch, setShowMobileSearch] = useState(false);
 	const { theme, toggleTheme } = useTheme();
@@ -138,7 +139,7 @@ export function Navbar() {
 								</>
 							)}
 
-							{isAuthenticated && <NotificacionesBell />}
+							{conRancho && <NotificacionesBell key={organizacionId} />}
 
 							{isAuthenticated ? (
 								<DropdownMenu>
@@ -249,14 +250,6 @@ export function Navbar() {
 									>
 										Iniciar sesión
 									</Button>
-									{ALLOW_PUBLIC_REGISTER && (
-										<Button
-											nativeButton={false}
-											render={<Link to="/register" />}
-										>
-											Registrarse
-										</Button>
-									)}
 								</>
 							)}
 						</div>

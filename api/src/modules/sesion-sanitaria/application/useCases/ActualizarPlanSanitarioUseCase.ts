@@ -1,6 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { BaseError } from "@/core/shared/domain/error/BaseError";
+import type { TerrenoRepository } from "@/modules/terreno/domain/repository/TerrenoRepository";
 import type { PlanSanitarioRepository } from "../../domain/repository/PlanSanitarioRepository";
 import type {
 	ActualizarPlanSanitarioInputDto,
@@ -18,6 +19,8 @@ export class ActualizarPlanSanitarioUseCase {
 		private readonly accessService: SesionAccessService,
 		@inject("PlanSanitarioMapper")
 		private readonly mapper: PlanSanitarioMapper,
+		@inject("TerrenoRepository")
+		private readonly terrenoRepository: TerrenoRepository,
 	) {}
 
 	public async run(
@@ -31,7 +34,7 @@ export class ActualizarPlanSanitarioUseCase {
 		}
 		assertPuedeAcceder(
 			actor,
-			plan.getUsuarioId(),
+			plan.getOrganizacionId(),
 			"No tienes permiso para modificar este plan sanitario",
 		);
 
@@ -40,6 +43,21 @@ export class ActualizarPlanSanitarioUseCase {
 		}
 		if (dto.insumoId) {
 			await this.accessService.obtenerInsumo(dto.insumoId, actor);
+		}
+
+		if (dto.terrenoId) {
+			const terreno = await this.terrenoRepository.findById(dto.terrenoId);
+			if (!terreno) {
+				throw new BaseError(
+					`Terreno con ID ${dto.terrenoId} no encontrado`,
+					404,
+				);
+			}
+			assertPuedeAcceder(
+				actor,
+				terreno.getOrganizacionId(),
+				"No tienes permiso para usar este terreno",
+			);
 		}
 
 		plan.actualizar({

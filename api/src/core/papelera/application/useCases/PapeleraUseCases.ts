@@ -1,7 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { logger } from "@/core/config/logger";
 import type { Actor } from "@/core/shared/domain/Actor";
-import { esAdmin, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import { puedeAcceder } from "@/core/shared/domain/Actor";
 import { BaseError } from "@/core/shared/domain/error/BaseError";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type {
@@ -39,7 +39,7 @@ const toDto = (
 	dependeDeEliminado: e.dependeDeEliminado,
 });
 
-/** Busca el elemento eliminado y comprueba que el actor sea su dueño (o ADMIN). */
+/** Busca el elemento eliminado y comprueba que el actor sea de su rancho. */
 async function obtenerPropio(
 	repository: PapeleraRepository,
 	tipo: TipoPapelera,
@@ -48,7 +48,7 @@ async function obtenerPropio(
 ): Promise<ElementoPapelera> {
 	const elemento = await repository.buscarEliminado(tipo, id);
 	// 404 también si es ajeno: no se revela qué existe en la papelera de otros
-	if (!elemento || (!esAdmin(actor) && elemento.usuarioId !== actor.id)) {
+	if (!elemento || !puedeAcceder(actor, elemento.organizacionId)) {
 		throw new BaseError("El elemento no está en la papelera", 404);
 	}
 	return elemento;
@@ -68,7 +68,7 @@ export class ListarPapeleraUseCase {
 	): Promise<Pagination<ElementoPapeleraOutputDto>> {
 		const result = await this.repository.listar(tipo, {
 			...params,
-			usuarioId: usuarioIdDeFiltro(actor),
+			organizacionId: actor.organizacionId,
 		});
 		return { ...result, data: result.data.map((e) => toDto(tipo, e)) };
 	}

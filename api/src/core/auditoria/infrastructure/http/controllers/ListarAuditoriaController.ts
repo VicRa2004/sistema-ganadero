@@ -17,7 +17,13 @@ export class ListarAuditoriaController extends BaseController {
 	public run = async (c: Context): Promise<Response> => {
 		return this.executeSafely(c, async () => {
 			const filters = validate(listarAuditoriaQuerySchema, c.req.query());
-			return this.ok(c, await this.useCase.run(filters));
+			return this.ok(
+				c,
+				await this.useCase.run({
+					...filters,
+					organizacionId: this.getRanchoOTodos(c),
+				}),
+			);
 		});
 	};
 }

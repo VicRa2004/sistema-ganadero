@@ -66,8 +66,9 @@ export function useEvaluarAlertas() {
 	});
 }
 
-export function useObtenerPreferenciasNotificacion() {
+export function useObtenerPreferenciasNotificacion(enabled = true) {
 	return useQuery({
+		enabled,
 		queryKey: queryKeys.notificaciones.preferencias(),
 		queryFn: () => notificacionService.obtenerPreferencias(),
 	});

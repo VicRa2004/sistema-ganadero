@@ -41,7 +41,7 @@ export class CrearPlanSanitarioUseCase {
 			}
 			assertPuedeAcceder(
 				actor,
-				terreno.getUsuarioId(),
+				terreno.getOrganizacionId(),
 				"No tienes permiso para usar este terreno",
 			);
 		}
@@ -55,6 +55,7 @@ export class CrearPlanSanitarioUseCase {
 			dto.insumoId,
 			new Date(dto.proximaEjecucion),
 			actor.id,
+			actor.organizacionId,
 			{
 				terrenoId: dto.terrenoId ?? null,
 				razaId: dto.razaId ?? null,

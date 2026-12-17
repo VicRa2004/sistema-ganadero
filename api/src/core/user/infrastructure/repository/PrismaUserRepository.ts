@@ -3,6 +3,7 @@ import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { UserFilters } from "../../domain/repository/UserFilters";
 import type { UserRepository } from "../../domain/repository/UserRepository";
 import { prisma } from "@/core/config/prisma";
+import { db } from "@/core/config/transaction";
 import { User } from "../../domain/User";
 
 /**
@@ -110,7 +111,7 @@ export class PrismaUserRepository implements UserRepository {
 	 * Los datos se extraen de la entidad de dominio para respetar la separación de capas.
 	 */
 	async create(data: User): Promise<User> {
-		const record = await prisma.user.create({
+		const record = await db().user.create({
 			data: {
 				name: data.getName(),
 				email: data.getEmail(),

@@ -52,7 +52,7 @@ export class TratamientoAccessService {
 
 	public async obtenerInsumo(id: number, actor: Actor): Promise<Insumo> {
 		const insumo = await this.insumoRepository.findById(id);
-		if (!insumo || !puedeAcceder(actor, insumo.getUsuarioId())) {
+		if (!insumo || !puedeAcceder(actor, insumo.getOrganizacionId())) {
 			throw new InsumoNotFoundError(id);
 		}
 		return insumo;
@@ -63,7 +63,7 @@ export class TratamientoAccessService {
 		actor: Actor,
 	): Promise<Veterinario> {
 		const veterinario = await this.veterinarioRepository.findById(id);
-		if (!veterinario || !puedeAcceder(actor, veterinario.getUsuarioId())) {
+		if (!veterinario || !puedeAcceder(actor, veterinario.getOrganizacionId())) {
 			throw new VeterinarioNotFoundError(id);
 		}
 		return veterinario;

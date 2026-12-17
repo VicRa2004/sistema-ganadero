@@ -30,7 +30,7 @@ export class NotificacionRouter {
 	}
 
 	private initRoutes(): void {
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 
 		this.router.get("/", this.listarController.run.bind(this.listarController));
 		this.router.get(

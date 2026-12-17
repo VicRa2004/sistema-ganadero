@@ -54,10 +54,8 @@ export class GenerarSesionesPlanesUseCase {
 			const ganados = await prisma.ganado.findMany({
 				where: {
 					fechaBaja: null,
-					terreno: {
-						usuarioId: plan.getUsuarioId(),
-						...(terrenoIdPlan !== null && { id: terrenoIdPlan }),
-					},
+					organizacionId: plan.getOrganizacionId(),
+					...(terrenoIdPlan !== null && { terrenoId: terrenoIdPlan }),
 					...(razaIdPlan !== null && { razaId: razaIdPlan }),
 					...(fechaLimiteNacimiento !== undefined && {
 						fechaNacimiento: { lte: fechaLimiteNacimiento },
@@ -112,7 +110,7 @@ export class GenerarSesionesPlanesUseCase {
 				const fechaKey = fechaSesion.toISOString().slice(0, 10);
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("sesion.programada", {
-						usuarioId: plan.getUsuarioId(),
+						organizacionId: plan.getOrganizacionId(),
 						tipo: "SESION_PROGRAMADA",
 						titulo: `Sesión programada: ${plan.getNombre()}`,
 						cuerpo: `Se programó "${plan.getNombre()}" para el ${fechaKey} (${aplicaciones.length} animales elegibles).`,

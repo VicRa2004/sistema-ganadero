@@ -5,6 +5,8 @@ export interface AuthUser {
 	id: number;
 	email?: string;
 	role: string;
+	/** Rancho activo, validado contra la membresía. Solo lo pone `AuthMiddleware.handleRancho`. */
+	organizacionId?: number;
 }
 
 // Tipa `c.get("user")` / `c.set("user", ...)` en toda la API

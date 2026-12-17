@@ -43,6 +43,7 @@ export class RegistrarGastoUseCase {
 			loteId: dto.loteId ?? null,
 			observaciones: dto.observaciones,
 			usuarioId: actor.id,
+			organizacionId: actor.organizacionId,
 		});
 
 		const saved = await this.repository.save(gasto);

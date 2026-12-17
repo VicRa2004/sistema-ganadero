@@ -425,7 +425,7 @@ function UsuariosComponent() {
 						<DialogDescription>
 							{editar
 								? "Modifica los datos de la cuenta."
-								: "El usuario nuevo se crea con el rol por defecto."}
+								: "Se crea con el rol por defecto y sin rancho: invítalo desde el suyo."}
 						</DialogDescription>
 					</DialogHeader>
 					{formOpen && (

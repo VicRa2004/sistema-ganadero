@@ -23,6 +23,7 @@ describe("ListarInsumosUseCase", () => {
 				"L1",
 				new Date("2027-01-01"),
 				1,
+				101,
 			),
 			Insumo.reconstitute(
 				2,
@@ -34,6 +35,7 @@ describe("ListarInsumosUseCase", () => {
 				"L2",
 				new Date("2027-01-01"),
 				1,
+				101,
 			),
 		];
 		repository = {
@@ -58,7 +60,7 @@ describe("ListarInsumosUseCase", () => {
 			page: 1,
 			limit: 10,
 			nombre: "Insumo",
-			actor: { id: 1, role: "USER" },
+			actor: { id: 1, role: "USER", organizacionId: 101 },
 		};
 		const result = await useCase.run(filters);
 

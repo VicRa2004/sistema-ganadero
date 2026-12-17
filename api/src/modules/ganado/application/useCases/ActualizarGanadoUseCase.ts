@@ -67,6 +67,7 @@ export class ActualizarGanadoUseCase {
 		if (dto.identificador && dto.identificador !== ganado.getIdentificador()) {
 			const existing = await this.ganadoRepository.findByIdentificador(
 				dto.identificador,
+				actor.organizacionId,
 			);
 			if (existing && existing.getId() !== id) {
 				throw new GanadoDuplicateIdentificadorError(dto.identificador);

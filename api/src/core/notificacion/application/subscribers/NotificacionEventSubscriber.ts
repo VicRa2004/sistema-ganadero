@@ -45,30 +45,35 @@ export class NotificacionEventSubscriber {
 		}
 	}
 
+	/** Avisa a los dueños y admins del rancho. Devuelve si se creó alguna notificación. */
 	public async handle(event: AlertaNotificacionDomainEvent): Promise<boolean> {
 		const payload = event.data;
-		if (!payload?.usuarioId) return false;
+		if (!payload?.organizacionId) return false;
 
-		const preferencias = await this.repository.getPreferencias(
-			payload.usuarioId,
+		let algunaCreada = false;
+		const destinatarios = await this.repository.findDestinatarios(
+			payload.organizacionId,
 		);
-		const pref = preferencias.find((p) => p.tipo === payload.tipo);
-		// Si el usuario desactivó explícitamente este tipo de alerta, no persistir notificación in-app
-		if (pref && !pref.inApp) {
-			return false;
+		for (const usuarioId of destinatarios) {
+			const preferencias = await this.repository.getPreferencias(usuarioId);
+			const pref = preferencias.find((p) => p.tipo === payload.tipo);
+			// Si el usuario desactivó explícitamente este tipo de alerta, no persistir notificación in-app
+			if (pref && !pref.inApp) continue;
+
+			const creada = await this.repository.saveIfNotExists(
+				Notificacion.create(
+					usuarioId,
+					payload.organizacionId,
+					payload.tipo,
+					payload.titulo,
+					payload.cuerpo,
+					payload.claveDeduplicacion,
+					payload.referenciaTipo,
+					payload.referenciaId,
+				),
+			);
+			algunaCreada ||= creada !== null;
 		}
-
-		const notificacion = Notificacion.create(
-			payload.usuarioId,
-			payload.tipo,
-			payload.titulo,
-			payload.cuerpo,
-			payload.claveDeduplicacion,
-			payload.referenciaTipo,
-			payload.referenciaId,
-		);
-
-		const creada = await this.repository.saveIfNotExists(notificacion);
-		return creada !== null;
+		return algunaCreada;
 	}
 }

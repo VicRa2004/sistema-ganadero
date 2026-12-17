@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import { Prisma } from "@/generated/prisma/client";
 import type { Poligono } from "../../domain/Poligono";
 import type {
@@ -13,11 +13,8 @@ const DIA_MS = 86_400_000;
 @injectable()
 export class PrismaRotacionTerrenosQuery implements RotacionTerrenosQuery {
 	public async listar(actor: Actor): Promise<RotacionTerrenoDto[]> {
-		const usuarioId = usuarioIdDeFiltro(actor);
-		const filtro =
-			usuarioId !== undefined
-				? Prisma.sql`AND t."terr_fkusuario" = ${usuarioId}`
-				: Prisma.empty;
+		const { organizacionId } = actor;
+		const filtro = Prisma.sql`AND t."terr_fkorganizacion" = ${organizacionId}`;
 
 		// Ocupado desde: la llegada más antigua de los animales presentes (último traslado o alta).
 		// En descanso desde: la última salida (traslado de origen o baja de un animal que estaba ahí).

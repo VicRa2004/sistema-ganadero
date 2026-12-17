@@ -43,6 +43,7 @@ export class RegistrarGanadoUseCase {
 		// 1. Validar que el identificador del arete sea único
 		const existing = await this.ganadoRepository.findByIdentificador(
 			dto.identificador,
+			actor.organizacionId,
 		);
 		if (existing) {
 			throw new GanadoDuplicateIdentificadorError(dto.identificador);
@@ -88,6 +89,7 @@ export class RegistrarGanadoUseCase {
 			imagenGanadoPath,
 			dto.razaId,
 			dto.terrenoId,
+			actor.organizacionId,
 			dto.propietarioId,
 			dto.padreId ?? null,
 			dto.madreId ?? null,

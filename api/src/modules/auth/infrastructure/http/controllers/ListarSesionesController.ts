@@ -20,7 +20,7 @@ export class ListarSesionesController extends BaseController {
 				c,
 				// La cookie (path /api/auth) permite marcar la sesión de este navegador
 				await this.useCase.run(
-					this.getActor(c).id,
+					this.getUsuarioId(c),
 					getCookie(c, REFRESH_COOKIE_NAME),
 				),
 			),

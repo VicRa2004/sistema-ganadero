@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -18,7 +19,10 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 	let app: App;
 	let prisma: Prisma;
 	const sufijo = Date.now();
-	const usuarios: Record<string, { id: number; token: string }> = {};
+	const usuarios: Record<
+		string,
+		{ id: number; token: string; organizacionId?: number }
+	> = {};
 	let terrenoId: number;
 	let propietarioId: number;
 	let razaId: number;
@@ -37,7 +41,9 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 			process.env.JWT_SECRET as string,
 			{ expiresIn: "15m" },
 		);
-		usuarios[clave] = { id: user.id, token };
+		const organizacionId =
+			role === "USER" ? await crearRancho(prisma, user.id) : undefined;
+		usuarios[clave] = { id: user.id, token, organizacionId };
 	};
 
 	const call = (clave: string, method: string, path: string) =>
@@ -57,6 +63,7 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 					razaId,
 					terrenoId,
 					propietarioId,
+					organizacionId: usuarios.a?.organizacionId as number,
 				},
 			})
 		).id;
@@ -80,11 +87,18 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 					extensionHectareas: 1,
 					capacidadMaxima: 100,
 					usuarioId,
+					organizacionId: usuarios.a?.organizacionId as number,
 				},
 			})
 		).id;
 		propietarioId = (
-			await prisma.propietario.create({ data: { nombre: "P", usuarioId } })
+			await prisma.propietario.create({
+				data: {
+					nombre: "P",
+					usuarioId,
+					organizacionId: usuarios.a?.organizacionId as number,
+				},
+			})
 		).id;
 		razaId = (
 			(await prisma.raza.findFirst()) ??
@@ -94,13 +108,10 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 
 	afterAll(async () => {
 		if (!prisma) return;
-		const ids = Object.values(usuarios).map((u) => u.id);
-		await prisma.ganado.deleteMany({
-			where: { terrenoId, deletedAt: { not: undefined } },
-		});
-		await prisma.auditLog.deleteMany({ where: { usuarioId: { in: ids } } });
-		await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-		await prisma.user.deleteMany({ where: { id: { in: ids } } });
+		await borrarUsuariosYRanchos(
+			prisma,
+			Object.values(usuarios).map((u) => u.id),
+		);
 	});
 
 	it("un animal eliminado aparece en la papelera de su dueño y se puede restaurar", async () => {
@@ -150,6 +161,7 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 				extensionHectareas: 1,
 				capacidadMaxima: 10,
 				usuarioId: usuarios.a?.id as number,
+				organizacionId: usuarios.a?.organizacionId as number,
 			},
 		});
 		const id = (
@@ -162,6 +174,7 @@ describe.skipIf(!E2E_URL)("Auditoría y papelera (e2e)", () => {
 					razaId,
 					terrenoId: otroTerreno.id,
 					propietarioId,
+					organizacionId: usuarios.a?.organizacionId as number,
 					deletedAt: new Date(),
 				},
 			})

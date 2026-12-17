@@ -14,6 +14,7 @@ export class Insumo extends Entity {
 	private lote: string;
 	private fechaCaducidad: Date;
 	private usuarioId: number;
+	private organizacionId: number;
 	private periodoRetiroDias: number;
 	private costoUnitario: number;
 
@@ -27,6 +28,7 @@ export class Insumo extends Entity {
 		lote: string,
 		fechaCaducidad: Date,
 		usuarioId: number,
+		organizacionId: number,
 		periodoRetiroDias = 0,
 		costoUnitario = 0,
 	) {
@@ -39,6 +41,7 @@ export class Insumo extends Entity {
 		this.lote = lote;
 		this.fechaCaducidad = fechaCaducidad;
 		this.usuarioId = usuarioId;
+		this.organizacionId = organizacionId;
 		this.periodoRetiroDias = periodoRetiroDias;
 		this.costoUnitario = costoUnitario;
 	}
@@ -52,6 +55,7 @@ export class Insumo extends Entity {
 		lote: string,
 		fechaCaducidad: Date,
 		usuarioId: number,
+		organizacionId: number,
 		periodoRetiroDias = 0,
 		costoUnitario = 0,
 	): Insumo {
@@ -91,6 +95,7 @@ export class Insumo extends Entity {
 			lote,
 			fechaCaducidad,
 			usuarioId,
+			organizacionId,
 			periodoRetiroDias,
 			costoUnitario,
 		);
@@ -106,6 +111,7 @@ export class Insumo extends Entity {
 		lote: string,
 		fechaCaducidad: Date,
 		usuarioId: number,
+		organizacionId: number,
 		periodoRetiroDias = 0,
 		costoUnitario = 0,
 	): Insumo {
@@ -119,6 +125,7 @@ export class Insumo extends Entity {
 			lote,
 			fechaCaducidad,
 			usuarioId,
+			organizacionId,
 			periodoRetiroDias,
 			costoUnitario,
 		);
@@ -154,6 +161,10 @@ export class Insumo extends Entity {
 
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public getPeriodoRetiroDias(): number {

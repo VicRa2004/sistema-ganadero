@@ -10,7 +10,7 @@ const elemento = (o: Partial<ElementoPapelera> = {}): ElementoPapelera => ({
 	id: 1,
 	nombre: "A-1",
 	eliminadoEn: new Date(),
-	usuarioId: 7,
+	organizacionId: 107,
 	dependeDeEliminado: false,
 	...o,
 });
@@ -32,13 +32,26 @@ describe("Papelera", () => {
 
 	it("restaura lo propio y responde 404 con lo ajeno", async () => {
 		const useCase = new RestaurarElementoUseCase(repo);
-		await useCase.run("ganado", 1, { id: 7, role: "USER" });
+		await useCase.run("ganado", 1, {
+			id: 7,
+			role: "USER",
+			organizacionId: 107,
+		});
 		expect(repo.restaurar).toHaveBeenCalledWith("ganado", 1);
 
 		await expect(
-			useCase.run("ganado", 1, { id: 8, role: "USER" }),
+			useCase.run("ganado", 1, { id: 8, role: "USER", organizacionId: 108 }),
 		).rejects.toMatchObject({ code: 404 });
-		await useCase.run("ganado", 1, { id: 8, role: "ADMIN" });
+		// Ni siquiera el ADMIN de la plataforma, si no es su rancho
+		await expect(
+			useCase.run("ganado", 1, { id: 8, role: "ADMIN", organizacionId: 108 }),
+		).rejects.toMatchObject({ code: 404 });
+		// Otro miembro del mismo rancho sí
+		await useCase.run("ganado", 1, {
+			id: 8,
+			role: "USER",
+			organizacionId: 107,
+		});
 		expect(repo.restaurar).toHaveBeenCalledTimes(2);
 	});
 
@@ -50,6 +63,7 @@ describe("Papelera", () => {
 			new RestaurarElementoUseCase(repo).run("ganado", 1, {
 				id: 7,
 				role: "USER",
+				organizacionId: 107,
 			}),
 		).rejects.toMatchObject({ code: 409 });
 		expect(repo.restaurar).not.toHaveBeenCalled();
@@ -61,6 +75,7 @@ describe("Papelera", () => {
 			new EliminarDefinitivoUseCase(repo).run("terreno", 1, {
 				id: 7,
 				role: "ADMIN",
+				organizacionId: 107,
 			}),
 		).rejects.toMatchObject({ code: 404 });
 		expect(repo.eliminarDefinitivo).not.toHaveBeenCalled();

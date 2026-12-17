@@ -1,44 +1,56 @@
-import { injectable, inject } from "tsyringe";
-import type { RegisterDto } from "../dtos/RegisterDto";
+import { inject, injectable } from "tsyringe";
+import { InvitacionInvalidaError } from "@/core/organizacion/application/useCases/InvitacionUseCases";
+import type { OrganizacionRepository } from "@/core/organizacion/domain/repository/OrganizacionRepository";
+import { BaseError } from "@/core/shared/domain/error/BaseError";
+import type { TransactionRunner } from "@/core/shared/domain/services/TransactionRunner";
 import type { UserRepository } from "@/core/user/domain/repository/UserRepository";
 import type { PasswordHasher } from "@/core/user/domain/service/PasswordHasher";
 import { User } from "@/core/user/domain/User";
-import type { TokenEmailRepository } from "../../domain/repository/TokenEmailRepository";
+import type { RegisterDto } from "../dtos/RegisterDto";
 import type { EnlacesCorreoService } from "../services/EnlacesCorreoService";
 
 /**
- * Registro público. La respuesta es la misma exista o no el correo (no se revela quién
- * tiene cuenta): siempre se envía un correo y la cuenta nueva queda sin verificar.
+ * Registro solo con invitación: no hay registro público. El correo sale de la invitación, así
+ * que la cuenta queda verificada (quien tiene el token recibió el correo).
  */
 @injectable()
 export class RegisterUseCase {
 	constructor(
 		@inject("UserRepository") private readonly userRepository: UserRepository,
 		@inject("PasswordHasher") private readonly passwordHasher: PasswordHasher,
-		@inject("TokenEmailRepository")
-		private readonly tokens: TokenEmailRepository,
 		@inject("EnlacesCorreoService")
 		private readonly enlaces: EnlacesCorreoService,
+		@inject("OrganizacionRepository")
+		private readonly organizaciones: OrganizacionRepository,
+		@inject("TransactionRunner")
+		private readonly transactionRunner: TransactionRunner,
 	) {}
 
 	async run(dto: RegisterDto): Promise<void> {
-		const existente = await this.userRepository.findByEmail(dto.email);
-		// Se calcula siempre para que el tiempo de respuesta no delate si el correo existe
+		const invitacion = await this.organizaciones.buscarInvitacionVigente(
+			this.enlaces.hash(dto.token),
+		);
+		if (!invitacion) throw new InvitacionInvalidaError();
+		if (await this.userRepository.findByEmail(invitacion.email)) {
+			throw new BaseError(
+				"Ese correo ya tiene cuenta: inicia sesión para aceptar la invitación",
+				409,
+			);
+		}
 		const passwordHash = await this.passwordHasher.hash(dto.password);
 
-		if (existente) {
-			if (await this.tokens.estaVerificado(existente.getId())) {
-				await this.enlaces.enviarAvisoCuentaExistente(existente);
-			} else {
-				await this.enlaces.enviarVerificacion(existente);
+		await this.transactionRunner.run(async () => {
+			if (!(await this.organizaciones.consumirInvitacion(invitacion.id))) {
+				throw new InvitacionInvalidaError();
 			}
-			return;
-		}
-
-		const user = await this.userRepository.create(
-			User.create(dto.name, dto.email, passwordHash, "USER"),
-		);
-		await this.tokens.marcarVerificado(user.getId(), false);
-		await this.enlaces.enviarVerificacion(user);
+			const user = await this.userRepository.create(
+				User.create(dto.name, invitacion.email, passwordHash, "USER"),
+			);
+			await this.organizaciones.agregarMiembro(
+				invitacion.organizacionId,
+				user.getId(),
+				invitacion.rol,
+			);
+		});
 	}
 }

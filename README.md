@@ -31,6 +31,10 @@ El seed crea `admin@dev.com` (ADMIN) y `user@dev.com` (USER); las contraseñas e
 
 Las cuentas ADMIN deben activar la verificación en dos pasos (TOTP) en su primer inicio de sesión; el resto de usuarios puede activarla en *Perfil → Seguridad*, donde también se ven y cierran las sesiones activas. Si un ADMIN pierde el móvil y sus códigos de recuperación, otro administrador con acceso a la BD puede reiniciarlo: `UPDATE "user" SET usr_totp_activado = false, usr_totp_secreto = NULL WHERE usr_email = '…';` (en el siguiente login se le pedirá configurarlo de nuevo).
 
+## Ranchos y cuentas
+
+No hay registro público. Un ADMIN de la plataforma da de alta cada rancho con su dueño (*Administración → Ranchos*) y el dueño o los administradores del rancho invitan al resto (*Miembros*). Detalles, roles y reglas de aislamiento en [`api/docs/modules/organizacion.md`](api/docs/modules/organizacion.md).
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -55,7 +59,7 @@ Plantillas: [`.env.example`](.env.example) (despliegue con Docker) y [`api/.env.
 | `PORT` / `HOST` | Puerto e interfaz de escucha (por defecto `3000` / `0.0.0.0`) |
 | `CORS_ORIGINS` | Orígenes permitidos separados por comas; vacío = solo mismo origen |
 | `TRUST_PROXY` | `true` detrás de un proxy de confianza para leer la IP real de `X-Forwarded-For` |
-| `ALLOW_PUBLIC_REGISTER` | Registro público (`false` por defecto: los usuarios los crea un admin) |
+| `SMTP_HOST` y demás `SMTP_*`, `APP_URL` | Correo saliente y URL de la web que llevan los enlaces. Sin SMTP no llegan las invitaciones: en desarrollo el enlace sale en el log de la API |
 | `ENABLE_API_DOCS` | Expone Swagger en `/api-docs` (por defecto solo fuera de producción) |
 | `UPLOAD_MAX_SIZE` / `BODY_MAX_SIZE` | Límites de imágenes y de cuerpos JSON, en bytes |
 
@@ -68,6 +72,7 @@ cp .env.example .env   # define DATABASE_URL y JWT_SECRET
 docker compose up -d --build
 ```
 
+- La migración `multi_rancho` reparte los datos entre ranchos y vuelve obligatoria la columna que los separa: haz copia de la BD y aplícala **con la API anterior detenida**, porque esa versión ya no podría escribir con el esquema nuevo.
 - Los archivos subidos se guardan en el volumen `sistema_ganadero_uploads` (`/app/api/uploads`).
 - Detrás de Traefik/Dokploy deja `HOST=0.0.0.0` (el proxy llega por la red del contenedor) y `TRUST_PROXY=true` para que el rate limit use la IP real del cliente. Sin proxy delante, mantén `TRUST_PROXY=false`: de lo contrario cualquiera podría falsear `X-Forwarded-For`.
 

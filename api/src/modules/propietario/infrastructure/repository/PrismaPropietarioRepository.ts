@@ -1,7 +1,6 @@
 import { injectable } from "tsyringe";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/core/config/prisma";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import { Propietario } from "../../domain/Propietario";
 import type { PropietarioFilters } from "../../domain/repository/PropietarioFilters";
@@ -14,6 +13,7 @@ interface PrismaPropietarioRecord {
 	correo: string | null;
 	imagenMarca: string | null;
 	usuarioId: number;
+	organizacionId: number;
 	deletedAt: Date | null;
 }
 
@@ -23,6 +23,7 @@ export class PrismaPropietarioRepository implements PropietarioRepository {
 		return Propietario.reconstitute(
 			record.id,
 			record.usuarioId,
+			record.organizacionId,
 			record.nombre,
 			record.telefono,
 			record.correo,
@@ -40,12 +41,12 @@ export class PrismaPropietarioRepository implements PropietarioRepository {
 
 	public async findByEmail(
 		correo: string,
-		usuarioId: number,
+		organizacionId: number,
 	): Promise<Propietario | null> {
 		const record = await prisma.propietario.findFirst({
 			where: {
 				correo: { equals: correo, mode: "insensitive" },
-				usuarioId,
+				organizacionId,
 			},
 		});
 		if (!record) return null;
@@ -65,10 +66,8 @@ export class PrismaPropietarioRepository implements PropietarioRepository {
 			};
 		}
 
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			whereClause.usuarioId = usuarioId;
-		}
+		const { organizacionId } = filters.actor;
+		whereClause.organizacionId = organizacionId;
 
 		const [records, totalItems] = await Promise.all([
 			prisma.propietario.findMany({
@@ -97,6 +96,7 @@ export class PrismaPropietarioRepository implements PropietarioRepository {
 			const record = await prisma.propietario.create({
 				data: {
 					usuarioId: propietario.getUsuarioId(),
+					organizacionId: propietario.getOrganizacionId(),
 					nombre: propietario.getNombre(),
 					telefono: propietario.getTelefono(),
 					correo: propietario.getCorreo(),

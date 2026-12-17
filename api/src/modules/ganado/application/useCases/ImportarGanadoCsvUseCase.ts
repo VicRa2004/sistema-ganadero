@@ -1,7 +1,7 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
 import { db, runInTransaction } from "@/core/config/transaction";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import { ValidationError } from "@/core/shared/domain/error/ValidationError";
 import { buildCsv } from "@/core/shared/infrastructure/libs/CsvBuilder";
 import { parseCsv } from "@/core/shared/infrastructure/libs/CsvParser";
@@ -86,7 +86,7 @@ export class ImportarGanadoCsvUseCase {
 			throw new ValidationError("El archivo CSV no contiene filas de datos");
 		}
 
-		const usuarioFiltro = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const identificadoresCsv = [
 			...new Set(
 				parsed.rows
@@ -97,7 +97,7 @@ export class ImportarGanadoCsvUseCase {
 		const [razas, terrenos, propietarios, existentes] = await Promise.all([
 			prisma.raza.findMany({ select: { id: true, nombre: true } }),
 			prisma.terreno.findMany({
-				where: usuarioFiltro !== undefined ? { usuarioId: usuarioFiltro } : {},
+				where: { organizacionId },
 				select: {
 					id: true,
 					nombre: true,
@@ -106,12 +106,13 @@ export class ImportarGanadoCsvUseCase {
 				},
 			}),
 			prisma.propietario.findMany({
-				where: usuarioFiltro !== undefined ? { usuarioId: usuarioFiltro } : {},
+				where: { organizacionId },
 				select: { id: true, nombre: true },
 			}),
 			identificadoresCsv.length > 0
 				? prisma.ganado.findMany({
 						where: {
+							organizacionId,
 							identificador: { in: identificadoresCsv, mode: "insensitive" },
 						},
 						select: { identificador: true },
@@ -280,6 +281,7 @@ export class ImportarGanadoCsvUseCase {
 						sexo: fila.sexo as SexoGanado,
 						razaId: fila.razaId,
 						terrenoId: fila.terrenoId,
+						organizacionId: actor.organizacionId,
 						propietarioId: fila.propietarioId,
 						pesajes: {
 							create: {

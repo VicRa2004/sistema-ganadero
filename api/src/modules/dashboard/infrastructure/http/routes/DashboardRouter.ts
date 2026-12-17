@@ -14,7 +14,7 @@ export class DashboardRouter {
 		private readonly obtenerResumenController: ObtenerDashboardResumenController,
 	) {
 		this.router = new Hono();
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 		this.router.get(
 			"/resumen",
 			this.obtenerResumenController.run.bind(this.obtenerResumenController),

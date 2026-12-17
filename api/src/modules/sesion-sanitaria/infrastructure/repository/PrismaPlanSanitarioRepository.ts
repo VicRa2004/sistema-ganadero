@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { db } from "@/core/config/transaction";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type { Prisma } from "@/generated/prisma/client";
 import { PlanSanitario } from "../../domain/PlanSanitario";
 import type { PlanSanitarioRepository } from "../../domain/repository/PlanSanitarioRepository";
@@ -19,6 +19,7 @@ interface PrismaPlanRecord {
 	proximaEjecucion: Date;
 	activo: boolean;
 	usuarioId: number;
+	organizacionId: number;
 	veterinario?: { nombre: string };
 	insumo?: { nombre: string; unidadMedida: string };
 	terreno?: { nombre: string } | null;
@@ -49,6 +50,7 @@ export class PrismaPlanSanitarioRepository implements PlanSanitarioRepository {
 			record.proximaEjecucion,
 			record.activo,
 			record.usuarioId,
+			record.organizacionId,
 			{
 				nombreVeterinario: record.veterinario?.nombre,
 				nombreInsumo: record.insumo?.nombre,
@@ -73,6 +75,7 @@ export class PrismaPlanSanitarioRepository implements PlanSanitarioRepository {
 			proximaEjecucion: plan.getProximaEjecucion(),
 			activo: plan.estaActivo(),
 			usuarioId: plan.getUsuarioId(),
+			organizacionId: plan.getOrganizacionId(),
 		};
 
 		if (plan.esNuevo()) {
@@ -101,9 +104,9 @@ export class PrismaPlanSanitarioRepository implements PlanSanitarioRepository {
 	}
 
 	public async findByUsuario(actor: Actor): Promise<PlanSanitario[]> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const records = await db().planSanitario.findMany({
-			where: usuarioId !== undefined ? { usuarioId } : {},
+			where: { organizacionId },
 			include: this.includeRelaciones,
 			orderBy: { proximaEjecucion: "asc" },
 		});
@@ -114,12 +117,12 @@ export class PrismaPlanSanitarioRepository implements PlanSanitarioRepository {
 		hasta: Date,
 		actor?: Actor,
 	): Promise<PlanSanitario[]> {
-		const usuarioId = actor ? usuarioIdDeFiltro(actor) : undefined;
+		const organizacionId = actor?.organizacionId;
 		const records = await db().planSanitario.findMany({
 			where: {
 				activo: true,
 				proximaEjecucion: { lte: hasta },
-				...(usuarioId !== undefined && { usuarioId }),
+				...(organizacionId !== undefined && { organizacionId }),
 			},
 			include: this.includeRelaciones,
 			orderBy: { proximaEjecucion: "asc" },

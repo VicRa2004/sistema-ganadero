@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	Activity,
+	Building2,
 	Calendar,
 	Command,
 	Database,
@@ -19,6 +20,7 @@ import {
 	UserCheck,
 	UserRound,
 	Users,
+	UsersRound,
 	Warehouse,
 	Wheat,
 	type LucideIcon,
@@ -32,7 +34,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { usePermissions } from "@/modules/auth/hooks/usePermissions";
+import { useAccesoMenu } from "@/modules/organizacion/hooks/useAccesoMenu";
 import { cn } from "@/lib/utils";
 
 interface DestinoComando {
@@ -68,6 +70,14 @@ const DESTINOS: DestinoComando[] = [
 		resource: "",
 		icon: Trash,
 		keywords: "eliminados restaurar",
+	},
+	{
+		label: "Miembros",
+		grupo: "General",
+		href: "/dashboard/miembros",
+		resource: "",
+		icon: UsersRound,
+		keywords: "invitar equipo rancho roles",
 	},
 	{
 		label: "Ganado",
@@ -166,6 +176,14 @@ const DESTINOS: DestinoComando[] = [
 		keywords: "ventas compras gastos rentabilidad",
 	},
 	{
+		label: "Ranchos",
+		grupo: "Administración",
+		href: "/dashboard/ranchos",
+		resource: "",
+		icon: Building2,
+		keywords: "organizaciones alta dueno",
+	},
+	{
 		label: "Usuarios",
 		grupo: "Administración",
 		href: "/dashboard/usuarios",
@@ -197,9 +215,9 @@ export function CommandPalette() {
 	const [query, setQuery] = useState("");
 	const [activeIndex, setActiveIndex] = useState(0);
 	const navigate = useNavigate();
-	const { can } = usePermissions();
+	const { visible, permitido } = useAccesoMenu();
 
-	const canSearchGanado = can("ganado", "read");
+	const canSearchGanado = visible("/dashboard/ganado") && permitido("ganado");
 
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
@@ -214,8 +232,8 @@ export function CommandPalette() {
 	}, []);
 
 	const disponibles = useMemo(
-		() => DESTINOS.filter((d) => d.resource === "" || can(d.resource, "read")),
-		[can],
+		() => DESTINOS.filter((d) => visible(d.href) && permitido(d.resource)),
+		[visible, permitido],
 	);
 
 	const filtrados = useMemo(() => {

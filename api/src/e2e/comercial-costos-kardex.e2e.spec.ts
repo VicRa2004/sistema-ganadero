@@ -8,6 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -24,7 +25,10 @@ describe.skipIf(!E2E_URL)(
 		let app: App;
 		let prisma: Prisma;
 		const sufijo = Date.now();
-		const usuarios: Record<string, { id: number; token: string }> = {};
+		const usuarios: Record<
+			string,
+			{ id: number; token: string; organizacionId?: number }
+		> = {};
 
 		let terrenoA1Id: number;
 		let terrenoA2Id: number;
@@ -51,7 +55,9 @@ describe.skipIf(!E2E_URL)(
 				process.env.JWT_SECRET as string,
 				{ expiresIn: "30m" },
 			);
-			usuarios[clave] = { id: user.id, token };
+			const organizacionId =
+				role === "USER" ? await crearRancho(prisma, user.id) : undefined;
+			usuarios[clave] = { id: user.id, token, organizacionId };
 		};
 
 		const call = (
@@ -109,6 +115,7 @@ describe.skipIf(!E2E_URL)(
 					extensionHectareas: 20,
 					capacidadMaxima: 10,
 					usuarioId: uid,
+					organizacionId: usuarios.u?.organizacionId as number,
 				},
 			});
 			const t2 = await prisma.terreno.create({
@@ -118,13 +125,18 @@ describe.skipIf(!E2E_URL)(
 					extensionHectareas: 2,
 					capacidadMaxima: 1,
 					usuarioId: uid,
+					organizacionId: usuarios.u?.organizacionId as number,
 				},
 			});
 			terrenoA1Id = t1.id;
 			terrenoA2Id = t2.id;
 
 			const prop = await prisma.propietario.create({
-				data: { nombre: `Prop E2E ${sufijo}`, usuarioId: uid },
+				data: {
+					nombre: `Prop E2E ${sufijo}`,
+					usuarioId: uid,
+					organizacionId: usuarios.u?.organizacionId as number,
+				},
 			});
 			propietarioAId = prop.id;
 
@@ -150,6 +162,7 @@ describe.skipIf(!E2E_URL)(
 					razaId,
 					terrenoId: terrenoA1Id,
 					propietarioId: propietarioAId,
+					organizacionId: usuarios.u?.organizacionId as number,
 				},
 			});
 			const g2 = await prisma.ganado.create({
@@ -161,6 +174,7 @@ describe.skipIf(!E2E_URL)(
 					razaId,
 					terrenoId: terrenoA1Id,
 					propietarioId: propietarioAId,
+					organizacionId: usuarios.u?.organizacionId as number,
 				},
 			});
 			ganado1Id = g1.id;
@@ -169,55 +183,10 @@ describe.skipIf(!E2E_URL)(
 
 		afterAll(async () => {
 			if (!prisma) return;
-			const uids = Object.values(usuarios).map((x) => x.id);
-			const gIds = [ganado1Id, ganado2Id];
-			if (ganadoCompradoId) gIds.push(ganadoCompradoId);
-
-			await prisma.suministroRacion.deleteMany({
-				where: { usuarioId: { in: uids } },
-			});
-			await prisma.racionAlimentacion.deleteMany({
-				where: { usuarioId: { in: uids } },
-			});
-			await prisma.movimientoInsumo.deleteMany({
-				where: { usuarioId: { in: uids } },
-			});
-			await prisma.gasto.deleteMany({ where: { usuarioId: { in: uids } } });
-			await prisma.transaccionGanado.deleteMany({
-				where: { transaccion: { usuarioId: { in: uids } } },
-			});
-			await prisma.transaccion.deleteMany({
-				where: { usuarioId: { in: uids } },
-			});
-			await prisma.loteGanado.deleteMany({
-				where: { lote: { usuarioId: { in: uids } } },
-			});
-			await prisma.lote.deleteMany({ where: { usuarioId: { in: uids } } });
-			await prisma.aplicacionSanitaria.deleteMany({
-				where: { ganadoId: { in: gIds } },
-			});
-			await prisma.sesionSanitaria.deleteMany({
-				where: { veterinarioId: veterinarioAId },
-			});
-			await prisma.tratamientoMedico.deleteMany({
-				where: { ganadoId: { in: gIds } },
-			});
-			await prisma.pesaje.deleteMany({ where: { ganadoId: { in: gIds } } });
-			await prisma.ganado.deleteMany({ where: { id: { in: gIds } } });
-			await prisma.insumo.deleteMany({ where: { usuarioId: { in: uids } } });
-			await prisma.veterinario.deleteMany({ where: { id: veterinarioAId } });
-			await prisma.propietario.deleteMany({ where: { id: propietarioAId } });
-			await prisma.terreno.deleteMany({
-				where: { id: { in: [terrenoA1Id, terrenoA2Id] } },
-			});
-			await prisma.notificacion.deleteMany({
-				where: { usuarioId: { in: uids } },
-			});
-			await prisma.userPermission.deleteMany({
-				where: { userId: { in: uids } },
-			});
-			await prisma.userRole.deleteMany({ where: { userId: { in: uids } } });
-			await prisma.user.deleteMany({ where: { id: { in: uids } } });
+			await borrarUsuariosYRanchos(
+				prisma,
+				Object.values(usuarios).map((u) => u.id),
+			);
 		});
 
 		it("kardex mantiene invariante stock === SUM(delta) tras alta, abastecer (costo promedio ponderado), ajuste y concurrencia", async () => {

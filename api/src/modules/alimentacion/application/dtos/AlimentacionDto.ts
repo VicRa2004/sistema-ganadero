@@ -70,5 +70,5 @@ export interface AutonomiaAlimentoDto {
 	umbralAlertaDias: number;
 	enAlerta: boolean;
 	racionesActivas: number;
-	usuarioId: number;
+	organizacionId: number;
 }

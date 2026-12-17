@@ -41,6 +41,7 @@ describe("colaOffline", () => {
 		useAuthStore.setState({
 			accessToken: "t",
 			user: { id: 1 } as never,
+			organizacionId: 10,
 		});
 	});
 
@@ -91,5 +92,24 @@ describe("colaOffline", () => {
 		expect(item).toBeDefined();
 		if (item) descartarPendiente(item.id);
 		expect(obtenerPendientesSnapshot()).toHaveLength(0);
+	});
+
+	it("envía cada registro al rancho donde se anotó, aunque el activo sea otro", async () => {
+		encolar(pesaje);
+		useAuthStore.setState({ organizacionId: 20 });
+		encolar(pesaje);
+		// Guardado antes de existir los ranchos: va al que la migración creó, con el id de la cuenta
+		const cola = JSON.parse(localStorage.getItem("cola-offline") ?? "[]");
+		const { organizacionId: _, ...antiguo } = cola[0];
+		localStorage.setItem(
+			"cola-offline",
+			JSON.stringify([...cola, { ...antiguo, id: "v" }]),
+		);
+
+		const request = vi.fn().mockResolvedValue({});
+		await sincronizarCola({ request } as unknown as AxiosInstance);
+		expect(
+			request.mock.calls.map(([c]) => c.headers["X-Organizacion-Id"]),
+		).toEqual(["10", "20", "1"]);
 	});
 });

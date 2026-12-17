@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type { TransactionRunner } from "@/core/shared/domain/services/TransactionRunner";
 import { Insumo } from "../../domain/Insumo";
 import { MovimientoInsumo } from "../../domain/MovimientoInsumo";
@@ -24,7 +25,10 @@ export class RegistrarInsumoUseCase {
 		private readonly transactionRunner?: TransactionRunner,
 	) {}
 
-	public async run(dto: RegistrarInsumoInputDto): Promise<InsumoOutputDto> {
+	public async run(
+		dto: RegistrarInsumoInputDto,
+		actor: Actor,
+	): Promise<InsumoOutputDto> {
 		const insumo = Insumo.create(
 			dto.nombre,
 			dto.tipo as TipoInsumo,
@@ -33,7 +37,8 @@ export class RegistrarInsumoUseCase {
 			dto.unidadMedida,
 			dto.lote,
 			new Date(dto.fechaCaducidad),
-			dto.usuarioId,
+			actor.id,
+			actor.organizacionId,
 			dto.periodoRetiroDias ?? 0,
 			dto.costoUnitario ?? 0,
 		);
@@ -53,7 +58,7 @@ export class RegistrarInsumoUseCase {
 						costoUnitario: created.getCostoUnitario(),
 						motivo: "Stock inicial al registrar insumo",
 						referenciaTipo: "INICIAL",
-						usuarioId: dto.usuarioId,
+						usuarioId: actor.id,
 					}),
 				);
 			}

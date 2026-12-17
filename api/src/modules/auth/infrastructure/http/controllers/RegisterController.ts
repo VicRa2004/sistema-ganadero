@@ -18,14 +18,7 @@ export class RegisterController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const dto = validate(registerSchema, await c.req.json());
 			await this.registerUseCase.run(dto);
-			// Igual exista o no el correo: no se revela quién tiene cuenta
-			return c.json(
-				{
-					message:
-						"Te enviamos un correo para verificar tu cuenta. Revisa tu bandeja de entrada.",
-				},
-				202,
-			);
+			return this.created(c, { message: "Cuenta creada. Ya puedes entrar." });
 		});
 	};
 }

@@ -12,6 +12,7 @@ export class Lote extends Entity {
 		private terrenoId: number | null,
 		private activo: boolean,
 		private readonly usuarioId: number,
+		private readonly organizacionId: number,
 		private readonly cantidadAnimales: number = 0,
 		private readonly terrenoNombre: string | null = null,
 	) {
@@ -25,6 +26,7 @@ export class Lote extends Entity {
 		terrenoId?: number | null;
 		activo?: boolean;
 		usuarioId: number;
+		organizacionId: number;
 	}): Lote {
 		if (!params.nombre || params.nombre.trim() === "") {
 			throw new ValidationError("El nombre del lote es obligatorio");
@@ -40,6 +42,7 @@ export class Lote extends Entity {
 			params.terrenoId ?? null,
 			params.activo ?? true,
 			params.usuarioId,
+			params.organizacionId,
 		);
 	}
 
@@ -51,6 +54,7 @@ export class Lote extends Entity {
 		terrenoId: number | null;
 		activo: boolean;
 		usuarioId: number;
+		organizacionId: number;
 		cantidadAnimales?: number;
 		terrenoNombre?: string | null;
 	}): Lote {
@@ -62,6 +66,7 @@ export class Lote extends Entity {
 			params.terrenoId,
 			params.activo,
 			params.usuarioId,
+			params.organizacionId,
 			params.cantidadAnimales ?? 0,
 			params.terrenoNombre ?? null,
 		);
@@ -84,6 +89,10 @@ export class Lote extends Entity {
 	}
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 	public getCantidadAnimales(): number {
 		return this.cantidadAnimales;

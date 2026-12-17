@@ -68,7 +68,10 @@ export class RegistrarCompraGanadoUseCase {
 			}
 			aretesVistos.add(norm);
 
-			const existente = await this.ganadoRepository.findByIdentificador(ident);
+			const existente = await this.ganadoRepository.findByIdentificador(
+				ident,
+				actor.organizacionId,
+			);
 			if (existente) {
 				throw new GanadoDuplicateIdentificadorError(ident);
 			}
@@ -135,6 +138,7 @@ export class RegistrarCompraGanadoUseCase {
 						null,
 						item.razaId,
 						item.terrenoId,
+						actor.organizacionId,
 						item.propietarioId,
 						null,
 						null,
@@ -161,6 +165,7 @@ export class RegistrarCompraGanadoUseCase {
 					documentoAdjunto: documentoAdjuntoPath,
 					observaciones: dto.observaciones,
 					usuarioId: actor.id,
+					organizacionId: actor.organizacionId,
 					detalles,
 				});
 

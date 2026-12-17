@@ -142,7 +142,7 @@ export class RegistrarSuministroUseCase {
 		if (bajoStock && this.outbox) {
 			await this.outbox.publish(
 				new AlertaNotificacionDomainEvent("insumo.bajo-stock", {
-					usuarioId: insumo.getUsuarioId(),
+					organizacionId: insumo.getOrganizacionId(),
 					tipo: "STOCK_BAJO",
 					titulo: `Stock bajo: ${insumo.getNombre()}`,
 					cuerpo: `El insumo "${insumo.getNombre()}" tiene ${stockFinal} ${insumo.getUnidadMedida()} (mínimo: ${insumo.getStockMinimo()} ${insumo.getUnidadMedida()}).`,
@@ -160,7 +160,7 @@ export class RegistrarSuministroUseCase {
 				const fechaKey = new Date().toISOString().slice(0, 10);
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("alimentacion.autonomia-baja", {
-						usuarioId: item.usuarioId,
+						organizacionId: item.organizacionId,
 						tipo: "AUTONOMIA_ALIMENTO",
 						titulo: `Autonomía baja de alimento: ${item.insumoNombre}`,
 						cuerpo: `Quedan aprox. ${item.diasAutonomia} día(s) de "${item.insumoNombre}" (${item.stock} ${item.unidadMedida} / consumo ${item.consumoDiarioEsperado} ${item.unidadMedida}/día).`,

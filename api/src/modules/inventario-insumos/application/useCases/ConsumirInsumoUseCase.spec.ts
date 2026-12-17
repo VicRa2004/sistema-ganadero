@@ -28,6 +28,7 @@ describe("ConsumirInsumoUseCase", () => {
 							"LOT-200",
 							new Date("2027-01-01"),
 							1,
+							101,
 						),
 					);
 				}
@@ -50,6 +51,7 @@ describe("ConsumirInsumoUseCase", () => {
 						"LOT-200",
 						new Date("2027-01-01"),
 						1,
+						101,
 					),
 				),
 			),
@@ -60,7 +62,11 @@ describe("ConsumirInsumoUseCase", () => {
 	});
 
 	it("debe descontar stock de un insumo existente y retornar DTO", async () => {
-		const result = await useCase.run(5, { cantidad: 20 }, 1, "USER");
+		const result = await useCase.run(
+			5,
+			{ cantidad: 20 },
+			{ id: 1, role: "USER", organizacionId: 101 },
+		);
 
 		expect(repository.findById).toHaveBeenCalledWith(5);
 		expect(repository.descontarStock).toHaveBeenCalledWith(5, 20);
@@ -70,29 +76,45 @@ describe("ConsumirInsumoUseCase", () => {
 	});
 
 	it("debe lanzar InsumoStockInsuficienteError si la cantidad supera el stock", async () => {
-		expect(useCase.run(5, { cantidad: 100 }, 1, "USER")).rejects.toThrow(
-			InsumoStockInsuficienteError,
-		);
+		expect(
+			useCase.run(
+				5,
+				{ cantidad: 100 },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow(InsumoStockInsuficienteError);
 	});
 
 	it("debe lanzar InsumoNotFoundError si el insumo no existe", async () => {
-		expect(useCase.run(99, { cantidad: 5 }, 1, "USER")).rejects.toThrow(
-			InsumoNotFoundError,
-		);
+		expect(
+			useCase.run(
+				99,
+				{ cantidad: 5 },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow(InsumoNotFoundError);
 	});
 
 	it("no descuenta si la cantidad supera el stock leído", async () => {
-		await expect(useCase.run(5, { cantidad: 100 }, 1, "USER")).rejects.toThrow(
-			InsumoStockInsuficienteError,
-		);
+		await expect(
+			useCase.run(
+				5,
+				{ cantidad: 100 },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow(InsumoStockInsuficienteError);
 		expect(repository.descontarStock).not.toHaveBeenCalled();
 	});
 
 	it("falla con stock insuficiente si otra petición consumió el stock entretanto", async () => {
 		repository.descontarStock = mock(() => Promise.resolve(null));
 
-		await expect(useCase.run(5, { cantidad: 20 }, 1, "USER")).rejects.toThrow(
-			InsumoStockInsuficienteError,
-		);
+		await expect(
+			useCase.run(
+				5,
+				{ cantidad: 20 },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow(InsumoStockInsuficienteError);
 	});
 });

@@ -5,6 +5,7 @@ import type { TipoNotificacion } from "./TipoNotificacion";
 
 export class Notificacion extends Entity {
 	private readonly usuarioId: number;
+	private readonly organizacionId: number;
 	private readonly tipo: TipoNotificacion;
 	private readonly titulo: string;
 	private readonly cuerpo: string;
@@ -17,6 +18,7 @@ export class Notificacion extends Entity {
 	private constructor(
 		id: EntityId,
 		usuarioId: number,
+		organizacionId: number,
 		tipo: TipoNotificacion,
 		titulo: string,
 		cuerpo: string,
@@ -28,6 +30,7 @@ export class Notificacion extends Entity {
 	) {
 		super(id);
 		this.usuarioId = usuarioId;
+		this.organizacionId = organizacionId;
 		this.tipo = tipo;
 		this.titulo = titulo;
 		this.cuerpo = cuerpo;
@@ -40,6 +43,7 @@ export class Notificacion extends Entity {
 
 	public static create(
 		usuarioId: number,
+		organizacionId: number,
 		tipo: TipoNotificacion,
 		titulo: string,
 		cuerpo: string,
@@ -63,6 +67,7 @@ export class Notificacion extends Entity {
 		return new Notificacion(
 			new EntityId(),
 			usuarioId,
+			organizacionId,
 			tipo,
 			titulo.trim(),
 			cuerpo.trim(),
@@ -77,6 +82,7 @@ export class Notificacion extends Entity {
 	public static reconstitute(
 		id: number,
 		usuarioId: number,
+		organizacionId: number,
 		tipo: TipoNotificacion,
 		titulo: string,
 		cuerpo: string,
@@ -89,6 +95,7 @@ export class Notificacion extends Entity {
 		return new Notificacion(
 			new EntityId(id),
 			usuarioId,
+			organizacionId,
 			tipo,
 			titulo,
 			cuerpo,
@@ -102,6 +109,10 @@ export class Notificacion extends Entity {
 
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public getTipo(): TipoNotificacion {

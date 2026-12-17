@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { db } from "@/core/config/transaction";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import { RacionAlimentacion } from "../../domain/RacionAlimentacion";
@@ -22,6 +21,7 @@ interface PrismaRacionRecord {
 	activo: boolean;
 	observaciones: string | null;
 	usuarioId: number;
+	organizacionId: number;
 	insumo?: { nombre: string; unidadMedida: string };
 	terreno?: { nombre: string } | null;
 	lote?: { nombre: string } | null;
@@ -57,6 +57,7 @@ export class PrismaAlimentacionRepository implements AlimentacionRepository {
 			activo: record.activo,
 			observaciones: record.observaciones,
 			usuarioId: record.usuarioId,
+			organizacionId: record.organizacionId,
 			insumoNombre: record.insumo?.nombre ?? "",
 			insumoUnidad: record.insumo?.unidadMedida ?? "",
 			terrenoNombre: record.terreno?.nombre ?? null,
@@ -103,8 +104,8 @@ export class PrismaAlimentacionRepository implements AlimentacionRepository {
 	): Promise<Pagination<RacionAlimentacion>> {
 		const skip = (filters.page - 1) * filters.limit;
 		const where: Prisma.RacionAlimentacionWhereInput = {};
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) where.usuarioId = usuarioId;
+		const { organizacionId } = filters.actor;
+		where.organizacionId = organizacionId;
 		if (filters.activo !== undefined) where.activo = filters.activo;
 		if (filters.terrenoId !== undefined) where.terrenoId = filters.terrenoId;
 		if (filters.loteId !== undefined) where.loteId = filters.loteId;
@@ -145,6 +146,7 @@ export class PrismaAlimentacionRepository implements AlimentacionRepository {
 					activo: racion.esActivo(),
 					observaciones: racion.getObservaciones(),
 					usuarioId: racion.getUsuarioId(),
+					organizacionId: racion.getOrganizacionId(),
 				},
 				include: this.racionInclude,
 			});
@@ -205,9 +207,10 @@ export class PrismaAlimentacionRepository implements AlimentacionRepository {
 		filters: SuministroFilters,
 	): Promise<Pagination<SuministroRacion>> {
 		const skip = (filters.page - 1) * filters.limit;
-		const where: Prisma.SuministroRacionWhereInput = {};
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) where.usuarioId = usuarioId;
+		// El suministro pertenece al rancho de su ración
+		const where: Prisma.SuministroRacionWhereInput = {
+			racion: { organizacionId: filters.actor.organizacionId },
+		};
 		if (filters.racionId !== undefined) where.racionId = filters.racionId;
 		if (filters.desde || filters.hasta) {
 			where.fecha = {

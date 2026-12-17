@@ -31,11 +31,10 @@ export class RegistrarTerrenoController extends BaseController {
 			};
 
 			const dto = validate(createTerrenoSchema, dataToValidate);
-			const user = c.get("user");
-			const result = await this.registrarTerrenoUseCase.run({
-				...dto,
-				usuarioId: user.id,
-			});
+			const result = await this.registrarTerrenoUseCase.run(
+				dto,
+				this.getActor(c),
+			);
 			return this.created(c, result);
 		});
 	};

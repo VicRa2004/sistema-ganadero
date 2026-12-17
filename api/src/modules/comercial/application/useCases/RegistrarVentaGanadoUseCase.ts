@@ -141,6 +141,7 @@ export class RegistrarVentaGanadoUseCase {
 					documentoAdjunto: documentoAdjuntoPath,
 					observaciones: dto.observaciones,
 					usuarioId: actor.id,
+					organizacionId: actor.organizacionId,
 					detalles,
 				});
 

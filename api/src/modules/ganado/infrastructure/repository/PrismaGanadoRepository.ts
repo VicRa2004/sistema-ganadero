@@ -3,7 +3,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db, runInTransaction } from "@/core/config/transaction";
 import { prisma } from "@/core/config/prisma";
 import type { Actor } from "@/core/shared/domain/Actor";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import { Ganado } from "../../domain/Ganado";
 import type { SexoGanado } from "../../domain/Ganado";
@@ -25,6 +24,7 @@ interface PrismaGanadoRecord {
 	imagenGanado: string | null;
 	razaId: number;
 	terrenoId: number;
+	organizacionId: number;
 	propietarioId: number;
 	padreId: number | null;
 	madreId: number | null;
@@ -46,6 +46,7 @@ export class PrismaGanadoRepository implements GanadoRepository {
 			record.imagenGanado,
 			record.razaId,
 			record.terrenoId,
+			record.organizacionId,
 			record.propietarioId,
 			record.padreId,
 			record.madreId,
@@ -66,11 +67,11 @@ export class PrismaGanadoRepository implements GanadoRepository {
 
 	public async findByIds(ids: number[], actor?: Actor): Promise<Ganado[]> {
 		if (ids.length === 0) return [];
-		const usuarioId = actor ? usuarioIdDeFiltro(actor) : undefined;
+		const organizacionId = actor?.organizacionId;
 		const records = (await db().ganado.findMany({
 			where: {
 				id: { in: ids },
-				...(usuarioId !== undefined && { terreno: { usuarioId } }),
+				...(organizacionId !== undefined && { organizacionId }),
 			},
 		})) as PrismaGanadoRecord[];
 		return records.map((r) => this.toDomain(r));
@@ -90,9 +91,10 @@ export class PrismaGanadoRepository implements GanadoRepository {
 
 	public async findByIdentificador(
 		identificador: string,
+		organizacionId: number,
 	): Promise<Ganado | null> {
 		const record = (await db().ganado.findFirst({
-			where: { identificador },
+			where: { identificador, organizacionId },
 		})) as PrismaGanadoRecord | null;
 
 		if (!record) return null;
@@ -133,10 +135,8 @@ export class PrismaGanadoRepository implements GanadoRepository {
 		}
 
 		// El ganado pertenece al usuario dueño de su terreno
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			whereClause.terreno = { usuarioId };
-		}
+		const { organizacionId } = filters.actor;
+		whereClause.organizacionId = organizacionId;
 
 		const [records, totalItems] = await Promise.all([
 			prisma.ganado.findMany({
@@ -171,6 +171,7 @@ export class PrismaGanadoRepository implements GanadoRepository {
 			imagenGanado: ganado.getImagenGanado(),
 			razaId: ganado.getRazaId(),
 			terrenoId: ganado.getTerrenoId(),
+			organizacionId: ganado.getOrganizacionId(),
 			propietarioId: ganado.getPropietarioId(),
 			padreId: ganado.getPadreId(),
 			madreId: ganado.getMadreId(),
@@ -287,7 +288,7 @@ export class PrismaGanadoRepository implements GanadoRepository {
 		excluirGanadoId: number;
 		actor: Actor;
 	}): Promise<PromedioPesoRazaEdadResult> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const minNacimiento = new Date(fechaNacimiento);
 		minNacimiento.setUTCMonth(minNacimiento.getUTCMonth() - 3);
 		const maxNacimiento = new Date(fechaNacimiento);
@@ -307,7 +308,7 @@ export class PrismaGanadoRepository implements GanadoRepository {
 						gte: minNacimiento,
 						lte: maxNacimiento,
 					},
-					...(usuarioId !== undefined && { terreno: { usuarioId } }),
+					organizacionId,
 				},
 				_avg: { peso: true },
 				_count: { _all: true },

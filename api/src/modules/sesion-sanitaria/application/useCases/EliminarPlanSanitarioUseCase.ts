@@ -17,7 +17,7 @@ export class EliminarPlanSanitarioUseCase {
 		}
 		assertPuedeAcceder(
 			actor,
-			plan.getUsuarioId(),
+			plan.getOrganizacionId(),
 			"No tienes permiso para eliminar este plan sanitario",
 		);
 		await this.planRepository.delete(id);

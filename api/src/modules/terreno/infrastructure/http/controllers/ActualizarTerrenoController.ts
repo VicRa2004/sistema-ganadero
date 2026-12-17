@@ -21,7 +21,6 @@ export class ActualizarTerrenoController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const idParam = c.req.param("id");
 			const { id } = validate(terrenoIdSchema, { id: idParam });
-			const user = c.get("user");
 
 			const body = await c.req.parseBody();
 
@@ -51,8 +50,7 @@ export class ActualizarTerrenoController extends BaseController {
 			const result = await this.actualizarTerrenoUseCase.run(
 				id,
 				dto,
-				user.id,
-				user.role,
+				this.getActor(c),
 			);
 			return this.ok(c, result);
 		});

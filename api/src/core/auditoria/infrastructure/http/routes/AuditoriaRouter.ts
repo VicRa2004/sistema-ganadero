@@ -20,7 +20,7 @@ export class AuditoriaRouter {
 		private readonly usoController: ObtenerUsoUsuariosController,
 	) {
 		this.router = new Hono();
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRanchoOPlataforma);
 		this.router.get(
 			"/",
 			this.requirePermissionMiddleware.handle("auditoria", "read"),

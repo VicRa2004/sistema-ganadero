@@ -2,18 +2,17 @@ import { describe, expect, it } from "bun:test";
 import { assertPuedeAcceder } from "./Actor";
 
 describe("assertPuedeAcceder", () => {
-	it("permite al dueño y al ADMIN", () => {
+	it("permite los recursos del rancho activo", () => {
 		expect(() =>
-			assertPuedeAcceder({ id: 1, role: "USER" }, 1, "no"),
-		).not.toThrow();
-		expect(() =>
-			assertPuedeAcceder({ id: 9, role: "ADMIN" }, 1, "no"),
+			assertPuedeAcceder({ id: 1, role: "USER", organizacionId: 7 }, 7, "no"),
 		).not.toThrow();
 	});
 
-	it("lanza 403 con el mensaje dado a otro usuario", () => {
-		expect(() =>
-			assertPuedeAcceder({ id: 2, role: "USER" }, 1, "No puedes"),
-		).toThrow("No puedes");
+	it("lanza 403 con otro rancho, aunque el id de usuario coincida o sea ADMIN", () => {
+		for (const role of ["USER", "ADMIN"]) {
+			expect(() =>
+				assertPuedeAcceder({ id: 1, role, organizacionId: 7 }, 1, "No puedes"),
+			).toThrow("No puedes");
+		}
 	});
 });

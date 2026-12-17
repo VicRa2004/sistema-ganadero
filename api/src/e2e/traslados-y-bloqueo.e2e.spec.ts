@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -20,7 +21,10 @@ describe.skipIf(!E2E_URL)(
 		let app: App;
 		let prisma: Prisma;
 		const sufijo = Date.now();
-		const usuarios: Record<string, { id: number; token: string }> = {};
+		const usuarios: Record<
+			string,
+			{ id: number; token: string; organizacionId?: number }
+		> = {};
 		const terrenos: number[] = [];
 		let ganadoId: number;
 
@@ -38,7 +42,8 @@ describe.skipIf(!E2E_URL)(
 				process.env.JWT_SECRET as string,
 				{ expiresIn: "15m" },
 			);
-			usuarios[clave] = { id: user.id, token };
+			const organizacionId = await crearRancho(prisma, user.id);
+			usuarios[clave] = { id: user.id, token, organizacionId };
 		};
 
 		const call = (clave: string, method: string, path: string, body?: object) =>
@@ -66,12 +71,17 @@ describe.skipIf(!E2E_URL)(
 						extensionHectareas: 1,
 						capacidadMaxima: 10,
 						usuarioId,
+						organizacionId: usuarios.a?.organizacionId as number,
 					},
 				});
 				terrenos.push(t.id);
 			}
 			const propietario = await prisma.propietario.create({
-				data: { nombre: "P", usuarioId },
+				data: {
+					nombre: "P",
+					usuarioId,
+					organizacionId: usuarios.a?.organizacionId as number,
+				},
 			});
 			const raza =
 				(await prisma.raza.findFirst()) ??
@@ -86,6 +96,7 @@ describe.skipIf(!E2E_URL)(
 						razaId: raza.id,
 						terrenoId: terrenos[0] as number,
 						propietarioId: propietario.id,
+						organizacionId: usuarios.a?.organizacionId as number,
 					},
 				})
 			).id;
@@ -93,10 +104,10 @@ describe.skipIf(!E2E_URL)(
 
 		afterAll(async () => {
 			if (!prisma) return;
-			const ids = Object.values(usuarios).map((u) => u.id);
-			await prisma.ganado.deleteMany({ where: { id: ganadoId } });
-			await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-			await prisma.user.deleteMany({ where: { id: { in: ids } } });
+			await borrarUsuariosYRanchos(
+				prisma,
+				Object.values(usuarios).map((u) => u.id),
+			);
 		});
 
 		it("cada traslado queda en el historial, del más reciente al más antiguo", async () => {

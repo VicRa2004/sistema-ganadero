@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { CalendarioEventoDto } from "../../application/dtos/CalendarioSanitarioDto";
 import type {
 	CalendarioSanitarioFilters,
@@ -15,13 +14,13 @@ export class PrismaCalendarioSanitarioQuery
 		filters: CalendarioSanitarioFilters,
 	): Promise<CalendarioEventoDto[]> {
 		const { desde, hasta, actor, terrenoId, ganadoId } = filters;
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 
 		const [sesiones, tratamientos, insumos] = await Promise.all([
 			prisma.sesionSanitaria.findMany({
 				where: {
 					fecha: { gte: desde, lte: hasta },
-					...(usuarioId !== undefined && { veterinario: { usuarioId } }),
+					veterinario: { organizacionId },
 					...((terrenoId !== undefined || ganadoId !== undefined) && {
 						aplicaciones: {
 							some: {
@@ -51,7 +50,7 @@ export class PrismaCalendarioSanitarioQuery
 					ganado: {
 						deletedAt: null,
 						...(terrenoId !== undefined && { terrenoId }),
-						...(usuarioId !== undefined && { terreno: { usuarioId } }),
+						organizacionId,
 					},
 				},
 				include: {
@@ -64,7 +63,7 @@ export class PrismaCalendarioSanitarioQuery
 				? prisma.insumo.findMany({
 						where: {
 							fechaCaducidad: { gte: desde, lte: hasta },
-							...(usuarioId !== undefined && { usuarioId }),
+							organizacionId,
 						},
 						orderBy: { fechaCaducidad: "asc" },
 					})

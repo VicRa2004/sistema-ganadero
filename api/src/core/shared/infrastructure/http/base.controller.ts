@@ -5,7 +5,7 @@ import { ZodError } from "zod";
 // Asumiendo que z.treeifyError es una utilidad custom que tienes en tu proyecto.
 // Si no, Zod nativo usa error.flatten() o error.format()
 import z from "zod";
-import type { Actor } from "../../domain/Actor";
+import { type Actor, esAdmin } from "../../domain/Actor";
 import { BaseError } from "../../domain/error/BaseError";
 import { reportarError } from "../monitoreo";
 import {
@@ -77,15 +77,33 @@ export abstract class BaseController {
 	}
 
 	/**
-	 * Obtiene el usuario autenticado (cargado por `authMiddleware`) como Actor.
+	 * Id del usuario autenticado, para operaciones que no son de un rancho.
 	 * @throws {BaseError} 401 si la petición no está autenticada.
 	 */
-	protected getActor(c: Context): Actor {
+	protected getUsuarioId(c: Context): number {
 		const user = c.get("user");
 		if (!user?.id) {
 			throw new BaseError("Usuario no autenticado", 401);
 		}
-		return { id: user.id, role: user.role };
+		return user.id;
+	}
+
+	/**
+	 * Usuario autenticado y su rancho activo (cargados por `authMiddleware.handleRancho`).
+	 * @throws {BaseError} 401 sin sesión; 403 si la ruta no validó un rancho.
+	 */
+	protected getActor(c: Context): Actor {
+		const id = this.getUsuarioId(c);
+		const { role, organizacionId } = c.get("user");
+		if (!organizacionId) {
+			throw new BaseError("No hay un rancho activo", 403);
+		}
+		return { id, role, organizacionId };
+	}
+
+	/** El ADMIN de la plataforma consulta todos los ranchos (undefined); el resto, solo el activo. */
+	protected getRanchoOTodos(c: Context): number | undefined {
+		return esAdmin(c.get("user")) ? undefined : this.getActor(c).organizacionId;
 	}
 
 	/**

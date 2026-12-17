@@ -13,7 +13,7 @@ export class EliminarPropietarioUseCase {
 
 	public async run(id: number, actor: Actor): Promise<void> {
 		const propietario = await this.propietarioRepository.findById(id);
-		if (!propietario || !puedeAcceder(actor, propietario.getUsuarioId())) {
+		if (!propietario || !puedeAcceder(actor, propietario.getOrganizacionId())) {
 			throw new PropietarioNotFoundError(id);
 		}
 		await this.propietarioRepository.delete(id);

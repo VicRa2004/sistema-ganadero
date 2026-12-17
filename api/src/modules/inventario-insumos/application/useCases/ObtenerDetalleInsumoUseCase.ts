@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { InsumoNotFoundError } from "../../domain/error/InsumoNotFoundError";
 import type { InsumoRepository } from "../../domain/repository/InsumoRepository";
 import type { InsumoOutputDto } from "../dtos/InsumoDto";
@@ -14,19 +14,15 @@ export class ObtenerDetalleInsumoUseCase {
 		private readonly mapper: InsumoMapper,
 	) {}
 
-	public async run(
-		id: number,
-		usuarioId: number,
-		rol: string,
-	): Promise<InsumoOutputDto> {
+	public async run(id: number, actor: Actor): Promise<InsumoOutputDto> {
 		const insumo = await this.insumoRepository.findById(id);
 		if (!insumo) {
 			throw new InsumoNotFoundError(id);
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			insumo.getUsuarioId(),
+			actor,
+			insumo.getOrganizacionId(),
 			"No tienes permiso para acceder a este insumo",
 		);
 		return this.mapper.toDto(insumo);

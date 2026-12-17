@@ -12,6 +12,7 @@ export class Ganado extends Entity {
 	private imagenGanado: string | null;
 	private razaId: number;
 	private terrenoId: number;
+	private organizacionId: number;
 	private propietarioId: number;
 	private padreId: number | null;
 	private madreId: number | null;
@@ -28,6 +29,7 @@ export class Ganado extends Entity {
 		imagenGanado: string | null,
 		razaId: number,
 		terrenoId: number,
+		organizacionId: number,
 		propietarioId: number,
 		padreId: number | null,
 		madreId: number | null,
@@ -43,6 +45,7 @@ export class Ganado extends Entity {
 		this.imagenGanado = imagenGanado;
 		this.razaId = razaId;
 		this.terrenoId = terrenoId;
+		this.organizacionId = organizacionId;
 		this.propietarioId = propietarioId;
 		this.padreId = padreId;
 		this.madreId = madreId;
@@ -59,6 +62,7 @@ export class Ganado extends Entity {
 		imagenGanado: string | null,
 		razaId: number,
 		terrenoId: number,
+		organizacionId: number,
 		propietarioId: number,
 		padreId: number | null,
 		madreId: number | null,
@@ -103,6 +107,7 @@ export class Ganado extends Entity {
 			imagenGanado,
 			razaId,
 			terrenoId,
+			organizacionId,
 			propietarioId,
 			padreId,
 			madreId,
@@ -121,6 +126,7 @@ export class Ganado extends Entity {
 		imagenGanado: string | null,
 		razaId: number,
 		terrenoId: number,
+		organizacionId: number,
 		propietarioId: number,
 		padreId: number | null,
 		madreId: number | null,
@@ -137,6 +143,7 @@ export class Ganado extends Entity {
 			imagenGanado,
 			razaId,
 			terrenoId,
+			organizacionId,
 			propietarioId,
 			padreId,
 			madreId,
@@ -172,6 +179,11 @@ export class Ganado extends Entity {
 
 	public getTerrenoId(): number {
 		return this.terrenoId;
+	}
+
+	/** Siempre el del terreno: los traslados solo se permiten dentro del rancho. */
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public getPropietarioId(): number {

@@ -13,10 +13,16 @@ export interface NotificacionRepository {
 	findByUsuario(
 		filters: NotificacionFilters,
 	): Promise<Pagination<Notificacion>>;
-	countNoLeidas(usuarioId: number): Promise<number>;
+	countNoLeidas(usuarioId: number, organizacionId: number): Promise<number>;
 	saveIfNotExists(notificacion: Notificacion): Promise<Notificacion | null>;
-	marcarLeida(id: number, usuarioId: number): Promise<Notificacion | null>;
-	marcarTodasLeidas(usuarioId: number): Promise<number>;
+	marcarLeida(
+		id: number,
+		usuarioId: number,
+		organizacionId: number,
+	): Promise<Notificacion | null>;
+	marcarTodasLeidas(usuarioId: number, organizacionId: number): Promise<number>;
+	/** Dueños y admins activos del rancho. */
+	findDestinatarios(organizacionId: number): Promise<number[]>;
 	getPreferencias(usuarioId: number): Promise<PreferenciaNotificacionItem[]>;
 	upsertPreferencia(
 		usuarioId: number,

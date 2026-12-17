@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { esAdmin, puedeAcceder } from "@/core/shared/domain/Actor";
+import { puedeAcceder } from "@/core/shared/domain/Actor";
 import type { Actor } from "@/core/shared/domain/Actor";
 import { PropietarioNotFoundError } from "@/modules/propietario/domain/error/PropietarioNotFoundError";
 import type { PropietarioRepository } from "@/modules/propietario/domain/repository/PropietarioRepository";
@@ -12,9 +12,9 @@ import { GanadoNotFoundError } from "../../domain/error/GanadoNotFoundError";
 import type { GanadoRepository } from "../../domain/repository/GanadoRepository";
 
 /**
- * Centraliza la regla de propiedad del ganado: un animal pertenece al usuario
- * dueño de su terreno. Para quien no tiene acceso el recurso "no existe" (404),
- * así no se revela la existencia de datos ajenos. Los ADMIN acceden a todo.
+ * Centraliza la regla de propiedad del ganado: solo se opera el del rancho activo.
+ * Para quien no tiene acceso el recurso "no existe" (404), así no se revela la
+ * existencia de datos ajenos.
  */
 @injectable()
 export class GanadoAccessService {
@@ -29,21 +29,9 @@ export class GanadoAccessService {
 
 	public async obtenerGanado(id: number, actor: Actor): Promise<Ganado> {
 		const ganado = await this.ganadoRepository.findById(id);
-		if (!ganado) {
+		if (!ganado || !puedeAcceder(actor, ganado.getOrganizacionId())) {
 			throw new GanadoNotFoundError(id);
 		}
-
-		const terreno = await this.terrenoRepository.findById(
-			ganado.getTerrenoId(),
-		);
-		// Si el terreno ya no existe solo un ADMIN puede seguir operando el animal
-		const permitido = terreno
-			? puedeAcceder(actor, terreno.getUsuarioId())
-			: esAdmin(actor);
-		if (!permitido) {
-			throw new GanadoNotFoundError(id);
-		}
-
 		return ganado;
 	}
 
@@ -52,7 +40,7 @@ export class GanadoAccessService {
 		actor: Actor,
 	): Promise<Terreno> {
 		const terreno = await this.terrenoRepository.findById(terrenoId);
-		if (!terreno || !puedeAcceder(actor, terreno.getUsuarioId())) {
+		if (!terreno || !puedeAcceder(actor, terreno.getOrganizacionId())) {
 			throw new TerrenoNotFoundError(terrenoId);
 		}
 		return terreno;
@@ -64,7 +52,7 @@ export class GanadoAccessService {
 	): Promise<Propietario> {
 		const propietario =
 			await this.propietarioRepository.findById(propietarioId);
-		if (!propietario || !puedeAcceder(actor, propietario.getUsuarioId())) {
+		if (!propietario || !puedeAcceder(actor, propietario.getOrganizacionId())) {
 			throw new PropietarioNotFoundError(propietarioId);
 		}
 		return propietario;

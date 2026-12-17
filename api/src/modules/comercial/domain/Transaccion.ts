@@ -16,6 +16,7 @@ export class Transaccion extends Entity {
 		private readonly documentoAdjunto: string | null,
 		private readonly observaciones: string | null,
 		private readonly usuarioId: number,
+		private readonly organizacionId: number,
 		private readonly detalles: TransaccionGanado[],
 	) {
 		super(id);
@@ -30,6 +31,7 @@ export class Transaccion extends Entity {
 		documentoAdjunto?: string | null;
 		observaciones?: string | null;
 		usuarioId: number;
+		organizacionId: number;
 		detalles: TransaccionGanado[];
 	}): Transaccion {
 		if (!params.contraparte?.trim()) {
@@ -57,6 +59,7 @@ export class Transaccion extends Entity {
 			params.documentoAdjunto ?? null,
 			params.observaciones?.trim() ? params.observaciones.trim() : null,
 			params.usuarioId,
+			params.organizacionId,
 			params.detalles,
 		);
 	}
@@ -72,6 +75,7 @@ export class Transaccion extends Entity {
 		documentoAdjunto: string | null;
 		observaciones: string | null;
 		usuarioId: number;
+		organizacionId: number;
 		detalles: TransaccionGanado[];
 	}): Transaccion {
 		return new Transaccion(
@@ -85,6 +89,7 @@ export class Transaccion extends Entity {
 			params.documentoAdjunto,
 			params.observaciones,
 			params.usuarioId,
+			params.organizacionId,
 			params.detalles,
 		);
 	}
@@ -115,6 +120,10 @@ export class Transaccion extends Entity {
 	}
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 	public getDetalles(): TransaccionGanado[] {
 		return this.detalles;

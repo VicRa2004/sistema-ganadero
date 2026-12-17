@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { db } from "@/core/config/transaction";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import type { CategoriaGasto } from "../../domain/CategoriaGasto";
@@ -19,6 +18,7 @@ interface PrismaGastoRecord {
 	loteId: number | null;
 	observaciones: string | null;
 	usuarioId: number;
+	organizacionId: number;
 	terreno?: { nombre: string } | null;
 	ganado?: { identificador: string } | null;
 	lote?: { nombre: string } | null;
@@ -38,6 +38,7 @@ export class PrismaGastoRepository implements GastoRepository {
 			loteId: record.loteId,
 			observaciones: record.observaciones,
 			usuarioId: record.usuarioId,
+			organizacionId: record.organizacionId,
 			terrenoNombre: record.terreno?.nombre ?? null,
 			ganadoIdentificador: record.ganado?.identificador ?? null,
 			loteNombre: record.lote?.nombre ?? null,
@@ -63,6 +64,7 @@ export class PrismaGastoRepository implements GastoRepository {
 					loteId: gasto.getLoteId(),
 					observaciones: gasto.getObservaciones(),
 					usuarioId: gasto.getUsuarioId(),
+					organizacionId: gasto.getOrganizacionId(),
 				},
 				include: this.includeRefs,
 			});
@@ -98,8 +100,8 @@ export class PrismaGastoRepository implements GastoRepository {
 	public async findAll(filters: GastoFilters): Promise<Pagination<Gasto>> {
 		const skip = (filters.page - 1) * filters.limit;
 		const where: Prisma.GastoWhereInput = {};
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) where.usuarioId = usuarioId;
+		const { organizacionId } = filters.actor;
+		where.organizacionId = organizacionId;
 		if (filters.categoria) where.categoria = filters.categoria;
 		if (filters.terrenoId) where.terrenoId = filters.terrenoId;
 		if (filters.ganadoId) where.ganadoId = filters.ganadoId;

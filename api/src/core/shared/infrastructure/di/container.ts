@@ -98,6 +98,41 @@ import {
 import { ListarPapeleraController } from "@/core/papelera/infrastructure/http/controllers/ListarPapeleraController";
 import { RestaurarElementoController } from "@/core/papelera/infrastructure/http/controllers/RestaurarElementoController";
 import { EliminarDefinitivoController } from "@/core/papelera/infrastructure/http/controllers/EliminarDefinitivoController";
+import { PrismaOrganizacionRepository } from "@/core/organizacion/infrastructure/repository/PrismaOrganizacionRepository";
+import {
+	CrearRanchoUseCase,
+	ListarMisRanchosUseCase,
+	ListarRanchosUseCase,
+} from "@/core/organizacion/application/useCases/RanchoUseCases";
+import {
+	CrearRanchoController,
+	ListarMisRanchosController,
+	ListarRanchosController,
+} from "@/core/organizacion/infrastructure/http/controllers/RanchoControllers";
+import {
+	CambiarRolMiembroUseCase,
+	ExpulsarMiembroUseCase,
+	ListarMiembrosUseCase,
+} from "@/core/organizacion/application/useCases/MiembroUseCases";
+import {
+	CambiarRolMiembroController,
+	ExpulsarMiembroController,
+	ListarMiembrosController,
+} from "@/core/organizacion/infrastructure/http/controllers/MiembroControllers";
+import {
+	AceptarInvitacionUseCase,
+	ConsultarInvitacionUseCase,
+	InvitarMiembroUseCase,
+	ListarInvitacionesUseCase,
+	RevocarInvitacionUseCase,
+} from "@/core/organizacion/application/useCases/InvitacionUseCases";
+import {
+	AceptarInvitacionController,
+	ConsultarInvitacionController,
+	InvitarMiembroController,
+	ListarInvitacionesController,
+	RevocarInvitacionController,
+} from "@/core/organizacion/infrastructure/http/controllers/InvitacionControllers";
 import { PrismaLoginAttemptRepository } from "@/modules/auth/infrastructure/repository/PrismaLoginAttemptRepository";
 import { PrismaTokenEmailRepository } from "@/modules/auth/infrastructure/repository/PrismaTokenEmailRepository";
 import { SmtpEmailService } from "@/core/shared/infrastructure/email/SmtpEmailService";
@@ -384,6 +419,77 @@ container.register("ObtenerUsoUsuariosUseCase", {
 });
 container.register("ObtenerUsoUsuariosController", {
 	useClass: ObtenerUsoUsuariosController,
+});
+
+// Organizaciones (ranchos)
+container.register("OrganizacionRepository", {
+	useClass: PrismaOrganizacionRepository,
+});
+container.register("CrearRanchoUseCase", {
+	useClass: CrearRanchoUseCase,
+});
+container.register("CrearRanchoController", {
+	useClass: CrearRanchoController,
+});
+container.register("ListarMisRanchosUseCase", {
+	useClass: ListarMisRanchosUseCase,
+});
+container.register("ListarMisRanchosController", {
+	useClass: ListarMisRanchosController,
+});
+container.register("ListarRanchosUseCase", {
+	useClass: ListarRanchosUseCase,
+});
+container.register("ListarRanchosController", {
+	useClass: ListarRanchosController,
+});
+container.register("CambiarRolMiembroUseCase", {
+	useClass: CambiarRolMiembroUseCase,
+});
+container.register("CambiarRolMiembroController", {
+	useClass: CambiarRolMiembroController,
+});
+container.register("ExpulsarMiembroUseCase", {
+	useClass: ExpulsarMiembroUseCase,
+});
+container.register("ExpulsarMiembroController", {
+	useClass: ExpulsarMiembroController,
+});
+container.register("ListarMiembrosUseCase", {
+	useClass: ListarMiembrosUseCase,
+});
+container.register("ListarMiembrosController", {
+	useClass: ListarMiembrosController,
+});
+container.register("AceptarInvitacionUseCase", {
+	useClass: AceptarInvitacionUseCase,
+});
+container.register("AceptarInvitacionController", {
+	useClass: AceptarInvitacionController,
+});
+container.register("ConsultarInvitacionUseCase", {
+	useClass: ConsultarInvitacionUseCase,
+});
+container.register("ConsultarInvitacionController", {
+	useClass: ConsultarInvitacionController,
+});
+container.register("InvitarMiembroUseCase", {
+	useClass: InvitarMiembroUseCase,
+});
+container.register("InvitarMiembroController", {
+	useClass: InvitarMiembroController,
+});
+container.register("ListarInvitacionesUseCase", {
+	useClass: ListarInvitacionesUseCase,
+});
+container.register("ListarInvitacionesController", {
+	useClass: ListarInvitacionesController,
+});
+container.register("RevocarInvitacionUseCase", {
+	useClass: RevocarInvitacionUseCase,
+});
+container.register("RevocarInvitacionController", {
+	useClass: RevocarInvitacionController,
 });
 
 // Papelera

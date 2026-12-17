@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { VeterinarioNotFoundError } from "../../domain/error/VeterinarioNotFoundError";
 import { VeterinarioDuplicateCedulaError } from "../../domain/error/VeterinarioDuplicateCedulaError";
 import type { VeterinarioRepository } from "../../domain/repository/VeterinarioRepository";
@@ -21,8 +21,7 @@ export class ActualizarVeterinarioUseCase {
 	public async run(
 		id: number,
 		dto: ActualizarVeterinarioInputDto,
-		usuarioId: number,
-		rol: string,
+		actor: Actor,
 	): Promise<VeterinarioOutputDto> {
 		const veterinario = await this.repository.findById(id);
 		if (!veterinario) {
@@ -30,15 +29,18 @@ export class ActualizarVeterinarioUseCase {
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			veterinario.getUsuarioId(),
+			actor,
+			veterinario.getOrganizacionId(),
 			"No tienes permiso para actualizar este veterinario",
 		);
 
 		const cedulaNueva =
 			dto.cedulaProfesional ?? veterinario.getCedulaProfesional();
 		if (cedulaNueva !== veterinario.getCedulaProfesional()) {
-			const existing = await this.repository.findByCedula(cedulaNueva);
+			const existing = await this.repository.findByCedula(
+				cedulaNueva,
+				actor.organizacionId,
+			);
 			if (existing) {
 				throw new VeterinarioDuplicateCedulaError(cedulaNueva);
 			}

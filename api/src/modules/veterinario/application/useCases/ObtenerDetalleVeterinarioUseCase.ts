@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { VeterinarioNotFoundError } from "../../domain/error/VeterinarioNotFoundError";
 import type { VeterinarioRepository } from "../../domain/repository/VeterinarioRepository";
 import type { VeterinarioOutputDto } from "../dtos/VeterinarioDto";
@@ -14,19 +14,15 @@ export class ObtenerDetalleVeterinarioUseCase {
 		private readonly mapper: VeterinarioMapper,
 	) {}
 
-	public async run(
-		id: number,
-		usuarioId: number,
-		rol: string,
-	): Promise<VeterinarioOutputDto> {
+	public async run(id: number, actor: Actor): Promise<VeterinarioOutputDto> {
 		const veterinario = await this.repository.findById(id);
 		if (!veterinario) {
 			throw new VeterinarioNotFoundError(id);
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			veterinario.getUsuarioId(),
+			actor,
+			veterinario.getOrganizacionId(),
 			"No tienes permiso para acceder a este veterinario",
 		);
 

@@ -28,7 +28,7 @@ export class ActualizarDatosPropietarioUseCase {
 		actor: Actor,
 	): Promise<PropietarioOutputDto> {
 		const propietario = await this.propietarioRepository.findById(id);
-		if (!propietario || !puedeAcceder(actor, propietario.getUsuarioId())) {
+		if (!propietario || !puedeAcceder(actor, propietario.getOrganizacionId())) {
 			throw new PropietarioNotFoundError(id);
 		}
 
@@ -36,7 +36,7 @@ export class ActualizarDatosPropietarioUseCase {
 			if (dto.correo && dto.correo.trim() !== "") {
 				const existing = await this.propietarioRepository.findByEmail(
 					dto.correo,
-					propietario.getUsuarioId(),
+					propietario.getOrganizacionId(),
 				);
 				if (existing && existing.getId() !== id) {
 					throw new PropietarioDuplicateEmailError(dto.correo);

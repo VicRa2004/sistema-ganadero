@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
 	IndicadoresReproductivosOutputDto,
@@ -20,11 +19,12 @@ export class PrismaIndicadoresReproductivosQuery
 	public async obtenerIndicadores(
 		filters: IndicadoresReproductivosFilters,
 	): Promise<IndicadoresReproductivosOutputDto> {
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
+		const { organizacionId } = filters.actor;
+		const wherePropiedad: Prisma.EventoReproductivoWhereInput = {
+			hembra: { deletedAt: null, organizacionId, terreno: { deletedAt: null } },
+		};
 		const whereBase: Prisma.EventoReproductivoWhereInput = {
-			...(usuarioId !== undefined && {
-				hembra: { deletedAt: null, terreno: { deletedAt: null, usuarioId } },
-			}),
+			...wherePropiedad,
 			...((filters.desde !== undefined || filters.hasta !== undefined) && {
 				fecha: {
 					...(filters.desde !== undefined && { gte: filters.desde }),
@@ -32,16 +32,6 @@ export class PrismaIndicadoresReproductivosQuery
 				},
 			}),
 		};
-
-		const wherePropiedad: Prisma.EventoReproductivoWhereInput =
-			usuarioId !== undefined
-				? {
-						hembra: {
-							deletedAt: null,
-							terreno: { deletedAt: null, usuarioId },
-						},
-					}
-				: {};
 
 		const ahora = new Date();
 		const [eventosPeriodo, todosPartos, candidatos, cierres] =
@@ -72,9 +62,8 @@ export class PrismaIndicadoresReproductivosQuery
 						hembra: {
 							deletedAt: null,
 							fechaBaja: null,
-							...(usuarioId !== undefined && {
-								terreno: { deletedAt: null, usuarioId },
-							}),
+							organizacionId,
+							terreno: { deletedAt: null },
 						},
 					},
 					include: {

@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -20,7 +21,10 @@ describe.skipIf(!E2E_URL)(
 		let app: App;
 		let prisma: Prisma;
 		const sufijo = Date.now();
-		const usuarios: Record<string, { id: number; token: string }> = {};
+		const usuarios: Record<
+			string,
+			{ id: number; token: string; organizacionId?: number }
+		> = {};
 
 		const crearUsuario = async (clave: string, role: "USER" | "ADMIN") => {
 			const user = await prisma.user.create({
@@ -36,7 +40,9 @@ describe.skipIf(!E2E_URL)(
 				process.env.JWT_SECRET as string,
 				{ expiresIn: "15m" },
 			);
-			usuarios[clave] = { id: user.id, token };
+			const organizacionId =
+				role === "USER" ? await crearRancho(prisma, user.id) : undefined;
+			usuarios[clave] = { id: user.id, token, organizacionId };
 		};
 
 		const call = (
@@ -84,7 +90,6 @@ describe.skipIf(!E2E_URL)(
 
 		let veterinarioA: number;
 		let ganadoA: number;
-		const creados = { insumos: [] as number[], sesiones: [] as number[] };
 
 		beforeAll(async () => {
 			({ prisma } = await import("@/core/config/prisma"));
@@ -107,10 +112,15 @@ describe.skipIf(!E2E_URL)(
 					extensionHectareas: 1,
 					capacidadMaxima: 100,
 					usuarioId: usuarios.a?.id as number,
+					organizacionId: usuarios.a?.organizacionId as number,
 				},
 			});
 			const propietario = await prisma.propietario.create({
-				data: { nombre: "P", usuarioId: usuarios.a?.id as number },
+				data: {
+					nombre: "P",
+					usuarioId: usuarios.a?.id as number,
+					organizacionId: usuarios.a?.organizacionId as number,
+				},
 			});
 			const raza =
 				(await prisma.raza.findFirst()) ??
@@ -124,6 +134,7 @@ describe.skipIf(!E2E_URL)(
 					razaId: raza.id,
 					terrenoId: terreno.id,
 					propietarioId: propietario.id,
+					organizacionId: usuarios.a?.organizacionId as number,
 				},
 			});
 			ganadoA = ganado.id;
@@ -131,19 +142,10 @@ describe.skipIf(!E2E_URL)(
 
 		afterAll(async () => {
 			if (!prisma) return;
-			const ids = Object.values(usuarios).map((u) => u.id);
-			await prisma.aplicacionSanitaria.deleteMany({
-				where: { ganadoId: ganadoA },
-			});
-			await prisma.sesionSanitaria.deleteMany({
-				where: { veterinarioId: veterinarioA },
-			});
-			await prisma.ganado.deleteMany({ where: { id: ganadoA } });
-			await prisma.userPermission.deleteMany({
-				where: { userId: { in: ids } },
-			});
-			await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-			await prisma.user.deleteMany({ where: { id: { in: ids } } });
+			await borrarUsuariosYRanchos(
+				prisma,
+				Object.values(usuarios).map((u) => u.id),
+			);
 		});
 
 		describe("M-9 · stock atómico", () => {
@@ -292,12 +294,12 @@ describe.skipIf(!E2E_URL)(
 				expect(despues.status).not.toBe(403);
 			});
 
-			it("un usuario inactivo no tiene permisos", async () => {
+			it("un usuario inactivo no tiene acceso", async () => {
 				await prisma.user.update({
 					where: { id: usuarios.a?.id as number },
 					data: { isActive: false },
 				});
-				expect((await call("a", "GET", "/api/insumos")).status).toBe(403);
+				expect((await call("a", "GET", "/api/insumos")).status).toBe(401);
 			});
 		});
 	},

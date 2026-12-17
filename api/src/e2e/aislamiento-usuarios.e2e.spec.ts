@@ -7,6 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -21,7 +22,10 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 	let app: App;
 	let prisma: Prisma;
 	const sufijo = Date.now();
-	const usuarios: Record<string, { id: number; token: string }> = {};
+	const usuarios: Record<
+		string,
+		{ id: number; token: string; organizacionId?: number }
+	> = {};
 
 	const crearUsuario = async (clave: string, role: "USER" | "ADMIN") => {
 		const user = await prisma.user.create({
@@ -37,7 +41,9 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 			process.env.JWT_SECRET as string,
 			{ expiresIn: "15m" },
 		);
-		usuarios[clave] = { id: user.id, token };
+		const organizacionId =
+			role === "USER" ? await crearRancho(prisma, user.id) : undefined;
+		usuarios[clave] = { id: user.id, token, organizacionId };
 
 		// El rol USER no puede borrar sesiones; se concede directo para probar la propiedad
 		if (role === "USER") {
@@ -192,18 +198,10 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 
 	afterAll(async () => {
 		if (!prisma) return;
-		const ids = Object.values(usuarios).map((u) => u.id);
-		// Los hijos se eliminan en cascada con el usuario; ganado y sesiones primero por RESTRICT
-		await prisma.aplicacionSanitaria.deleteMany({
-			where: { ganadoId: ganadoA },
-		});
-		await prisma.sesionSanitaria.deleteMany({ where: { id: sesionA } });
-		await prisma.ganado.deleteMany({
-			where: { terrenoId: { in: [terrenoA, terrenoB] } },
-		});
-		await prisma.userPermission.deleteMany({ where: { userId: { in: ids } } });
-		await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-		await prisma.user.deleteMany({ where: { id: { in: ids } } });
+		await borrarUsuariosYRanchos(
+			prisma,
+			Object.values(usuarios).map((u) => u.id),
+		);
 	});
 
 	describe("ganado", () => {
@@ -290,10 +288,10 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 			expect(conPadreAjeno.status).toBe(404);
 		});
 
-		it("el ADMIN accede al ganado de cualquier usuario", async () => {
+		it("el ADMIN de la plataforma no entra en un rancho del que no es miembro", async () => {
 			expect(
 				(await call("admin", "GET", `/api/ganado/${ganadoA}`)).status,
-			).toBe(200);
+			).toBe(403);
 		});
 
 		it("el ganado de A sigue intacto tras los intentos ajenos", async () => {
@@ -478,8 +476,8 @@ describe.skipIf(!E2E_URL)("Aislamiento de datos por usuario (e2e)", () => {
 			);
 			expect(desactivar.status).toBe(200);
 
-			// El access token aún vigente deja de tener permisos
-			expect((await call("a", "GET", "/api/ganado")).status).toBe(403);
+			// El access token aún vigente deja de servir
+			expect((await call("a", "GET", "/api/ganado")).status).toBe(401);
 			expect((await login()).status).toBe(401);
 
 			const refresh = await app.request("/api/auth/refresh", {

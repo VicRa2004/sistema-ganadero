@@ -27,7 +27,7 @@ export class ComercialAccessService {
 		actor: Actor,
 	): Promise<Transaccion> {
 		const tr = await this.transaccionRepository.findById(id);
-		if (!tr || !puedeAcceder(actor, tr.getUsuarioId())) {
+		if (!tr || !puedeAcceder(actor, tr.getOrganizacionId())) {
 			throw new TransaccionNotFoundError(id);
 		}
 		return tr;
@@ -35,7 +35,7 @@ export class ComercialAccessService {
 
 	public async obtenerGasto(id: number, actor: Actor): Promise<Gasto> {
 		const gasto = await this.gastoRepository.findById(id);
-		if (!gasto || !puedeAcceder(actor, gasto.getUsuarioId())) {
+		if (!gasto || !puedeAcceder(actor, gasto.getOrganizacionId())) {
 			throw new GastoNotFoundError(id);
 		}
 		return gasto;

@@ -5,7 +5,7 @@ export interface ElementoPapelera {
 	id: number;
 	nombre: string;
 	eliminadoEn: Date;
-	usuarioId: number;
+	organizacionId: number;
 	/** Hay un elemento del que depende (p. ej. su terreno) que también está eliminado. */
 	dependeDeEliminado: boolean;
 }
@@ -13,8 +13,7 @@ export interface ElementoPapelera {
 export interface PapeleraFilters {
 	page: number;
 	limit: number;
-	/** undefined = sin restricción (ADMIN). */
-	usuarioId?: number;
+	organizacionId: number;
 }
 
 export interface PapeleraRepository {

@@ -18,7 +18,7 @@ import { ObtenerAutonomiaAlimentoUseCase } from "./ObtenerAutonomiaAlimentoUseCa
 import { RegistrarSuministroUseCase } from "./RegistrarSuministroUseCase";
 
 describe("Casos de uso de Alimentación y Autonomía", () => {
-	const actor: Actor = { id: 1, role: "USER" };
+	const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 	const txRunner: TransactionRunner = {
 		run: async <T>(fn: () => Promise<T>) => fn(),
 	};
@@ -43,6 +43,7 @@ describe("Casos de uso de Alimentación y Autonomía", () => {
 			"LOT-ALIM",
 			new Date("2028-01-01"),
 			1,
+			101,
 			0,
 			12,
 		);
@@ -56,6 +57,7 @@ describe("Casos de uso de Alimentación y Autonomía", () => {
 			"LOT-MED",
 			new Date("2028-01-01"),
 			1,
+			101,
 			0,
 			30,
 		);
@@ -70,6 +72,7 @@ describe("Casos de uso de Alimentación y Autonomía", () => {
 			activo: true,
 			observaciones: null,
 			usuarioId: 1,
+			organizacionId: 101,
 		});
 
 		alimRepo = {
@@ -121,6 +124,7 @@ describe("Casos de uso de Alimentación y Autonomía", () => {
 					"LOT-ALIM",
 					new Date("2028-01-01"),
 					1,
+					101,
 					0,
 					12,
 				),
@@ -149,6 +153,7 @@ describe("Casos de uso de Alimentación y Autonomía", () => {
 					enAlerta: true,
 					animalesCubiertos: 5,
 					usuarioId: 1,
+					organizacionId: 101,
 				},
 			]),
 		};
@@ -158,7 +163,9 @@ describe("Casos de uso de Alimentación y Autonomía", () => {
 		const access = new AlimentacionAccessService(
 			alimRepo,
 			insumoRepo,
-			{ findById: mock(async () => ({ getUsuarioId: () => 1 })) } as never,
+			{
+				findById: mock(async () => ({ getOrganizacionId: () => 101 })),
+			} as never,
 			{} as never,
 		);
 		const uc = new CrearRacionUseCase(

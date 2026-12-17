@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import {
 	AlertaNotificacionDomainEvent,
 	type OutboxEventPublisher,
@@ -26,7 +26,7 @@ export class EvaluarAlertasSanitariasUseCase {
 	) {}
 
 	public async run(actor?: Actor): Promise<EvaluacionAlertasResumenDto> {
-		const usuarioId = actor ? usuarioIdDeFiltro(actor) : undefined;
+		const organizacionId = actor?.organizacionId;
 		const ahora = new Date();
 		const hoyInicio = new Date(
 			ahora.getFullYear(),
@@ -46,7 +46,7 @@ export class EvaluarAlertasSanitariasUseCase {
 		limiteCaducidad.setDate(limiteCaducidad.getDate() + 30);
 
 		const insumos = await prisma.insumo.findMany({
-			where: usuarioId !== undefined ? { usuarioId } : {},
+			where: organizacionId !== undefined ? { organizacionId } : {},
 			select: {
 				id: true,
 				nombre: true,
@@ -55,7 +55,7 @@ export class EvaluarAlertasSanitariasUseCase {
 				unidadMedida: true,
 				lote: true,
 				fechaCaducidad: true,
-				usuarioId: true,
+				organizacionId: true,
 			},
 		});
 
@@ -66,7 +66,7 @@ export class EvaluarAlertasSanitariasUseCase {
 			if (stock <= stockMin) {
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("insumo.bajo-stock", {
-						usuarioId: insumo.usuarioId,
+						organizacionId: insumo.organizacionId,
 						tipo: "STOCK_BAJO",
 						titulo: `Stock bajo: ${insumo.nombre}`,
 						cuerpo: `El insumo "${insumo.nombre}" tiene ${stock} ${insumo.unidadMedida} disponibles (mínimo: ${stockMin} ${insumo.unidadMedida}).`,
@@ -93,7 +93,7 @@ export class EvaluarAlertasSanitariasUseCase {
 
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("insumo.por-caducar", {
-						usuarioId: insumo.usuarioId,
+						organizacionId: insumo.organizacionId,
 						tipo: "INSUMO_POR_CADUCAR",
 						titulo:
 							umbral === 0
@@ -122,7 +122,7 @@ export class EvaluarAlertasSanitariasUseCase {
 				fechaFin: { lte: limiteTratamiento },
 				ganado: {
 					deletedAt: null,
-					...(usuarioId !== undefined && { terreno: { usuarioId } }),
+					...(organizacionId !== undefined && { organizacionId }),
 				},
 			},
 			include: {
@@ -130,7 +130,7 @@ export class EvaluarAlertasSanitariasUseCase {
 					select: {
 						id: true,
 						identificador: true,
-						terreno: { select: { usuarioId: true } },
+						organizacionId: true,
 					},
 				},
 				insumo: { select: { nombre: true } },
@@ -138,13 +138,12 @@ export class EvaluarAlertasSanitariasUseCase {
 		});
 
 		for (const trt of tratamientos) {
-			const ownerId = trt.ganado.terreno.usuarioId;
 			const vencido = trt.fechaFin < hoyInicio;
 			const fechaKey = trt.fechaFin.toISOString().slice(0, 10);
 
 			await this.outbox.publish(
 				new AlertaNotificacionDomainEvent("tratamiento.por-vencer", {
-					usuarioId: ownerId,
+					organizacionId: trt.ganado.organizacionId,
 					tipo: "TRATAMIENTO_POR_VENCER",
 					titulo: vencido
 						? `Tratamiento vencido: ${trt.ganado.identificador}`
@@ -167,10 +166,12 @@ export class EvaluarAlertasSanitariasUseCase {
 			where: {
 				estado: "PROGRAMADA",
 				fecha: { gte: hoyInicio, lte: limiteSesiones },
-				...(usuarioId !== undefined && { veterinario: { usuarioId } }),
+				...(organizacionId !== undefined && {
+					veterinario: { organizacionId },
+				}),
 			},
 			include: {
-				veterinario: { select: { usuarioId: true, nombre: true } },
+				veterinario: { select: { organizacionId: true, nombre: true } },
 				insumo: { select: { nombre: true } },
 			},
 		});
@@ -179,7 +180,7 @@ export class EvaluarAlertasSanitariasUseCase {
 			const fechaKey = ses.fecha.toISOString().slice(0, 10);
 			await this.outbox.publish(
 				new AlertaNotificacionDomainEvent("sesion.programada", {
-					usuarioId: ses.veterinario.usuarioId,
+					organizacionId: ses.veterinario.organizacionId,
 					tipo: "SESION_PROGRAMADA",
 					titulo: `Sesión sanitaria próxima: ${fechaKey}`,
 					cuerpo: `${ses.descripcion} · Insumo: ${ses.insumo.nombre} (${ses.veterinario.nombre}).`,
@@ -201,7 +202,7 @@ export class EvaluarAlertasSanitariasUseCase {
 			where: {
 				fechaBaja: null,
 				fechaNacimiento: { lte: hace90Dias },
-				...(usuarioId !== undefined && { terreno: { usuarioId } }),
+				...(organizacionId !== undefined && { organizacionId }),
 				aplicacionesSanitarias: {
 					none: {
 						deletedAt: null,
@@ -216,30 +217,30 @@ export class EvaluarAlertasSanitariasUseCase {
 			},
 			select: {
 				identificador: true,
-				terreno: { select: { usuarioId: true } },
+				organizacionId: true,
 			},
 		});
 
-		const porUsuario = new Map<number, string[]>();
+		const porRancho = new Map<number, string[]>();
 		for (const animal of sinVacuna) {
-			const list = porUsuario.get(animal.terreno.usuarioId) ?? [];
+			const list = porRancho.get(animal.organizacionId) ?? [];
 			list.push(animal.identificador);
-			porUsuario.set(animal.terreno.usuarioId, list);
+			porRancho.set(animal.organizacionId, list);
 		}
 
 		const mesKey = ahora.toISOString().slice(0, 7);
-		for (const [ownerId, aretes] of porUsuario.entries()) {
+		for (const [ranchoId, aretes] of porRancho.entries()) {
 			const muestra =
 				aretes.length <= 5
 					? aretes.join(", ")
 					: `${aretes.slice(0, 5).join(", ")} y ${aretes.length - 5} más`;
 			await this.outbox.publish(
 				new AlertaNotificacionDomainEvent("ganado.vacuna-pendiente", {
-					usuarioId: ownerId,
+					organizacionId: ranchoId,
 					tipo: "VACUNA_PENDIENTE",
 					titulo: `${aretes.length} animal(es) sin vacuna vigente`,
 					cuerpo: `Animales sin vacunación en los últimos 6 meses: ${muestra}.`,
-					claveDeduplicacion: `vacuna-pendiente:${ownerId}:${mesKey}`,
+					claveDeduplicacion: `vacuna-pendiente:${ranchoId}:${mesKey}`,
 					referenciaTipo: "CALENDARIO_SANITARIO",
 					referenciaId: null,
 				}),
@@ -260,14 +261,14 @@ export class EvaluarAlertasSanitariasUseCase {
 				hembra: {
 					deletedAt: null,
 					fechaBaja: null,
-					...(usuarioId !== undefined && { terreno: { usuarioId } }),
+					...(organizacionId !== undefined && { organizacionId }),
 				},
 			},
 			include: {
 				hembra: {
 					select: {
 						identificador: true,
-						terreno: { select: { usuarioId: true } },
+						organizacionId: true,
 					},
 				},
 			},
@@ -310,7 +311,7 @@ export class EvaluarAlertasSanitariasUseCase {
 			const fechaPartoKey = ev.fechaProbableParto.toISOString().slice(0, 10);
 			await this.outbox.publish(
 				new AlertaNotificacionDomainEvent("reproduccion.parto-proximo", {
-					usuarioId: ev.hembra.terreno.usuarioId,
+					organizacionId: ev.hembra.organizacionId,
 					tipo: "PARTO_PROXIMO",
 					titulo: `Parto próximo: ${ev.hembra.identificador}`,
 					cuerpo: `La hembra ${ev.hembra.identificador} tiene fecha probable de parto el ${fechaPartoKey}.`,
@@ -331,7 +332,7 @@ export class EvaluarAlertasSanitariasUseCase {
 				if (!item.enAlerta || item.diasAutonomia === null) continue;
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("alimentacion.autonomia-baja", {
-						usuarioId: item.usuarioId,
+						organizacionId: item.organizacionId,
 						tipo: "AUTONOMIA_ALIMENTO",
 						titulo: `Autonomía baja de alimento: ${item.insumoNombre}`,
 						cuerpo: `Quedan aprox. ${item.diasAutonomia} día(s) de "${item.insumoNombre}" (${item.stock} ${item.unidadMedida} / consumo ${item.consumoDiarioEsperado} ${item.unidadMedida}/día).`,

@@ -21,7 +21,6 @@ export class ListarKardexInsumoController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const { id } = validate(insumoIdSchema, { id: c.req.param("id") });
 			const query = validate(listarKardexQuerySchema, c.req.query());
-			const user = c.get("user");
 
 			const result = await this.useCase.run(
 				id,
@@ -32,7 +31,7 @@ export class ListarKardexInsumoController extends BaseController {
 					desde: query.desde ? new Date(query.desde) : undefined,
 					hasta: query.hasta ? new Date(query.hasta) : undefined,
 				},
-				{ id: user.id, role: user.role },
+				this.getActor(c),
 			);
 			return this.ok(c, result);
 		});

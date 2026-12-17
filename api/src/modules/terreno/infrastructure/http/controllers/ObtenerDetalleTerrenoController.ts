@@ -18,12 +18,10 @@ export class ObtenerDetalleTerrenoController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const idParam = c.req.param("id");
 			const { id } = validate(terrenoIdSchema, { id: idParam });
-			const user = c.get("user");
 
 			const result = await this.obtenerDetalleTerrenoUseCase.run(
 				id,
-				user.id,
-				user.role,
+				this.getActor(c),
 			);
 			return this.ok(c, result);
 		});

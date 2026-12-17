@@ -26,7 +26,6 @@ export interface RegistrarInsumoInputDto {
 	fechaCaducidad: string;
 	periodoRetiroDias?: number;
 	costoUnitario?: number;
-	usuarioId: number;
 }
 
 export interface AbastecerInsumoInputDto {

@@ -48,7 +48,7 @@ export class LoteRouter {
 	}
 
 	private initRoutes(): void {
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 
 		this.router.get(
 			"/",

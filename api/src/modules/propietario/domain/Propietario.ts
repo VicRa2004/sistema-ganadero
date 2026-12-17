@@ -8,10 +8,12 @@ export class Propietario extends Entity {
 	private correo: string | null;
 	private imagenMarca: string | null;
 	private readonly usuarioId: number;
+	private readonly organizacionId: number;
 
 	private constructor(
 		id: EntityId,
 		usuarioId: number,
+		organizacionId: number,
 		nombre: string,
 		telefono: string | null = null,
 		correo: string | null = null,
@@ -19,6 +21,7 @@ export class Propietario extends Entity {
 	) {
 		super(id);
 		this.usuarioId = usuarioId;
+		this.organizacionId = organizacionId;
 		this.nombre = nombre;
 		this.telefono = telefono;
 		this.correo = correo;
@@ -27,6 +30,7 @@ export class Propietario extends Entity {
 
 	public static create(
 		usuarioId: number,
+		organizacionId: number,
 		nombre: string,
 		telefono: string | null = null,
 		correo: string | null = null,
@@ -40,6 +44,7 @@ export class Propietario extends Entity {
 		return new Propietario(
 			new EntityId(),
 			usuarioId,
+			organizacionId,
 			nombre,
 			telefono,
 			correo,
@@ -50,6 +55,7 @@ export class Propietario extends Entity {
 	public static reconstitute(
 		id: number,
 		usuarioId: number,
+		organizacionId: number,
 		nombre: string,
 		telefono: string | null = null,
 		correo: string | null = null,
@@ -58,6 +64,7 @@ export class Propietario extends Entity {
 		return new Propietario(
 			new EntityId(id),
 			usuarioId,
+			organizacionId,
 			nombre,
 			telefono,
 			correo,
@@ -67,6 +74,10 @@ export class Propietario extends Entity {
 
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public getNombre(): string {

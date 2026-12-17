@@ -125,7 +125,7 @@ export class RegistrarAplicacionDiariaUseCase {
 		if (insumoBajoStock && this.outbox) {
 			await this.outbox.publish(
 				new AlertaNotificacionDomainEvent("insumo.bajo-stock", {
-					usuarioId: insumo.getUsuarioId(),
+					organizacionId: insumo.getOrganizacionId(),
 					tipo: "STOCK_BAJO",
 					titulo: `Stock bajo: ${insumo.getNombre()}`,
 					cuerpo: `El insumo "${insumo.getNombre()}" tiene ${stockFinal} ${insumo.getUnidadMedida()} (mínimo: ${insumo.getStockMinimo()} ${insumo.getUnidadMedida()}).`,

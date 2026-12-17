@@ -50,6 +50,8 @@ async function main() {
 		},
 	];
 
+	// Rancho del que es dueño cada usuario de prueba
+	const ranchos = new Map<string, number>();
 	for (const { roleName, ...userFields } of usersData) {
 		// Crear o actualizar usuario
 		const user = await prisma.user.upsert({
@@ -60,6 +62,20 @@ async function main() {
 			},
 			create: userFields,
 		});
+
+		const membresia =
+			(await prisma.miembro.findFirst({
+				where: { usuarioId: user.id, rol: "DUENO" },
+				orderBy: { organizacionId: "asc" },
+			})) ??
+			(await prisma.miembro.create({
+				data: {
+					usuario: { connect: { id: user.id } },
+					organizacion: { create: { nombre: `Rancho de ${user.name}` } },
+					rol: "DUENO",
+				},
+			}));
+		ranchos.set(user.email, membresia.organizacionId);
 
 		const role = rolesMap[roleName];
 		if (!role) continue;
@@ -153,12 +169,12 @@ async function main() {
 	console.log("✅ Razas de ganado inicializadas");
 
 	// ─── 6. Semillas de Veterinarios ─────────────────────────────────────────────
-	const dbAdmin = await prisma.user.findFirst({
-		where: { email: "admin@dev.com" },
+	const duenoDe = async (email: string) => ({
+		usuarioId: (await prisma.user.findUniqueOrThrow({ where: { email } })).id,
+		organizacionId: ranchos.get(email) as number,
 	});
-	const dbUser = await prisma.user.findFirst({
-		where: { email: "user@dev.com" },
-	});
+	const admin = await duenoDe("admin@dev.com");
+	const usuario = await duenoDe("user@dev.com");
 
 	const veterinariosData = [
 		{
@@ -166,20 +182,23 @@ async function main() {
 			telefono: "555-0199",
 			cedulaProfesional: "VET-12345",
 			especialidad: "Cirugía y Reproducción",
-			usuarioId: dbAdmin?.id ?? 1,
+			...admin,
 		},
 		{
 			nombre: "Dra. María López",
 			telefono: "555-0188",
 			cedulaProfesional: "VET-67890",
 			especialidad: "Nutrición y Epidemiología",
-			usuarioId: dbUser?.id ?? 2,
+			...usuario,
 		},
 	];
 
 	for (const vet of veterinariosData) {
 		const existente = await prisma.veterinario.findFirst({
-			where: { cedulaProfesional: vet.cedulaProfesional },
+			where: {
+				cedulaProfesional: vet.cedulaProfesional,
+				organizacionId: vet.organizacionId,
+			},
 		});
 		if (existente) {
 			await prisma.veterinario.update({
@@ -188,7 +207,6 @@ async function main() {
 					nombre: vet.nombre,
 					telefono: vet.telefono,
 					especialidad: vet.especialidad,
-					usuarioId: vet.usuarioId,
 				},
 			});
 		} else {
@@ -231,80 +249,78 @@ async function main() {
 	console.log("✅ Motivos de baja inicializados");
 
 	// ─── 8. Semillas de Insumos ───────────────────────────────────────────
-	const adminUserForInsumo = await prisma.user.findUnique({
-		where: { email: "admin@dev.com" },
-	});
+	const insumosData = [
+		{
+			nombre: "Ivermectina 1%",
+			tipo: "MEDICAMENTO" as const,
+			stock: 500,
+			stockMinimo: 100,
+			unidadMedida: "ml",
+			lote: "LOT-2026-001",
+			fechaCaducidad: new Date("2027-12-31"),
+			costoUnitario: 18.5,
+			...admin,
+		},
+		{
+			nombre: "Vacuna Triple Bovina",
+			tipo: "VACUNA" as const,
+			stock: 50,
+			stockMinimo: 100,
+			unidadMedida: "dosis",
+			lote: "LOT-2026-002",
+			fechaCaducidad: new Date("2026-11-30"),
+			costoUnitario: 45.0,
+			...admin,
+		},
+		{
+			nombre: "Alimento Balanceado Engorda",
+			tipo: "ALIMENTO" as const,
+			stock: 2500,
+			stockMinimo: 500,
+			unidadMedida: "kg",
+			lote: "LOT-2026-003",
+			fechaCaducidad: new Date("2027-06-30"),
+			costoUnitario: 8.2,
+			...admin,
+		},
+	];
 
-	if (adminUserForInsumo) {
-		const insumosData = [
-			{
-				nombre: "Ivermectina 1%",
-				tipo: "MEDICAMENTO" as const,
-				stock: 500,
-				stockMinimo: 100,
-				unidadMedida: "ml",
-				lote: "LOT-2026-001",
-				fechaCaducidad: new Date("2027-12-31"),
-				costoUnitario: 18.5,
-				usuarioId: adminUserForInsumo.id,
+	for (const insumo of insumosData) {
+		const existing = await prisma.insumo.findFirst({
+			where: {
+				nombre: insumo.nombre,
+				lote: insumo.lote,
+				organizacionId: admin.organizacionId,
 			},
-			{
-				nombre: "Vacuna Triple Bovina",
-				tipo: "VACUNA" as const,
-				stock: 50,
-				stockMinimo: 100,
-				unidadMedida: "dosis",
-				lote: "LOT-2026-002",
-				fechaCaducidad: new Date("2026-11-30"),
-				costoUnitario: 45.0,
-				usuarioId: adminUserForInsumo.id,
-			},
-			{
-				nombre: "Alimento Balanceado Engorda",
-				tipo: "ALIMENTO" as const,
-				stock: 2500,
-				stockMinimo: 500,
-				unidadMedida: "kg",
-				lote: "LOT-2026-003",
-				fechaCaducidad: new Date("2027-06-30"),
-				costoUnitario: 8.2,
-				usuarioId: adminUserForInsumo.id,
-			},
-		];
-
-		for (const insumo of insumosData) {
-			const existing = await prisma.insumo.findFirst({
-				where: { nombre: insumo.nombre, lote: insumo.lote, deletedAt: null },
-			});
-			const record = existing
-				? await prisma.insumo.update({
-						where: { id: existing.id },
-						data: {
-							costoUnitario:
-								existing.costoUnitario.toNumber() > 0
-									? existing.costoUnitario
-									: insumo.costoUnitario,
-						},
-					})
-				: await prisma.insumo.create({ data: insumo });
-
-			const tieneMovimientos = await prisma.movimientoInsumo.count({
-				where: { insumoId: record.id },
-			});
-			if (tieneMovimientos === 0 && record.stock.toNumber() > 0) {
-				await prisma.movimientoInsumo.create({
+		});
+		const record = existing
+			? await prisma.insumo.update({
+					where: { id: existing.id },
 					data: {
-						insumoId: record.id,
-						tipo: "ENTRADA",
-						cantidad: record.stock,
-						delta: record.stock,
-						costoUnitario: record.costoUnitario,
-						motivo: "Saldo inicial (seed)",
-						referenciaTipo: "INICIAL",
-						usuarioId: adminUserForInsumo.id,
+						costoUnitario:
+							existing.costoUnitario.toNumber() > 0
+								? existing.costoUnitario
+								: insumo.costoUnitario,
 					},
-				});
-			}
+				})
+			: await prisma.insumo.create({ data: insumo });
+
+		const tieneMovimientos = await prisma.movimientoInsumo.count({
+			where: { insumoId: record.id },
+		});
+		if (tieneMovimientos === 0 && record.stock.toNumber() > 0) {
+			await prisma.movimientoInsumo.create({
+				data: {
+					insumoId: record.id,
+					tipo: "ENTRADA",
+					cantidad: record.stock,
+					delta: record.stock,
+					costoUnitario: record.costoUnitario,
+					motivo: "Saldo inicial (seed)",
+					referenciaTipo: "INICIAL",
+					usuarioId: admin.usuarioId,
+				},
+			});
 		}
 	}
 	console.log("✅ Insumos de inventario inicializados");

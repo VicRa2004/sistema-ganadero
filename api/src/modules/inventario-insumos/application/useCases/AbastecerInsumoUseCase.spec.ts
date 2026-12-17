@@ -21,6 +21,7 @@ describe("AbastecerInsumoUseCase", () => {
 		"LOT-100",
 		new Date("2027-01-01"),
 		1,
+		101,
 	);
 
 	beforeEach(() => {
@@ -47,6 +48,7 @@ describe("AbastecerInsumoUseCase", () => {
 						"LOT-100",
 						new Date("2027-01-01"),
 						1,
+						101,
 					),
 				),
 			),
@@ -56,7 +58,11 @@ describe("AbastecerInsumoUseCase", () => {
 	});
 
 	it("debe adicionar stock a un insumo existente y retornar DTO actualizado", async () => {
-		const result = await useCase.run(5, { cantidad: 30 }, 1, "USER");
+		const result = await useCase.run(
+			5,
+			{ cantidad: 30 },
+			{ id: 1, role: "USER", organizacionId: 101 },
+		);
 
 		expect(repository.findById).toHaveBeenCalledWith(5);
 		expect(repository.adicionarStock).toHaveBeenCalledWith(5, 30);
@@ -65,15 +71,23 @@ describe("AbastecerInsumoUseCase", () => {
 	});
 
 	it("debe rechazar cantidades no positivas sin tocar la BD", async () => {
-		await expect(useCase.run(5, { cantidad: 0 }, 1, "USER")).rejects.toThrow(
-			"mayor a cero",
-		);
+		await expect(
+			useCase.run(
+				5,
+				{ cantidad: 0 },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow("mayor a cero");
 		expect(repository.adicionarStock).not.toHaveBeenCalled();
 	});
 
 	it("debe lanzar InsumoNotFoundError si el insumo no existe", async () => {
-		expect(useCase.run(99, { cantidad: 10 }, 1, "USER")).rejects.toThrow(
-			InsumoNotFoundError,
-		);
+		expect(
+			useCase.run(
+				99,
+				{ cantidad: 10 },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
+		).rejects.toThrow(InsumoNotFoundError);
 	});
 });

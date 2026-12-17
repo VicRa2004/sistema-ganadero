@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { esAdmin, puedeAcceder } from "@/core/shared/domain/Actor";
+import { puedeAcceder } from "@/core/shared/domain/Actor";
 import type { Actor } from "@/core/shared/domain/Actor";
 import { InsumoNotFoundError } from "@/modules/inventario-insumos/domain/error/InsumoNotFoundError";
 import type { Insumo } from "@/modules/inventario-insumos/domain/Insumo";
@@ -39,11 +39,7 @@ export class SesionAccessService {
 		const veterinario = await this.veterinarioRepository.findById(
 			sesion.getVeterinarioId(),
 		);
-		// Si el veterinario ya no existe solo un ADMIN puede seguir operando la sesión
-		const permitido = veterinario
-			? puedeAcceder(actor, veterinario.getUsuarioId())
-			: esAdmin(actor);
-		if (!permitido) {
+		if (!veterinario || !puedeAcceder(actor, veterinario.getOrganizacionId())) {
 			throw new SesionSanitariaNotFoundError(id);
 		}
 
@@ -55,7 +51,7 @@ export class SesionAccessService {
 		actor: Actor,
 	): Promise<Veterinario> {
 		const veterinario = await this.veterinarioRepository.findById(id);
-		if (!veterinario || !puedeAcceder(actor, veterinario.getUsuarioId())) {
+		if (!veterinario || !puedeAcceder(actor, veterinario.getOrganizacionId())) {
 			throw new VeterinarioNotFoundError(id);
 		}
 		return veterinario;
@@ -63,7 +59,7 @@ export class SesionAccessService {
 
 	public async obtenerInsumo(id: number, actor: Actor): Promise<Insumo> {
 		const insumo = await this.insumoRepository.findById(id);
-		if (!insumo || !puedeAcceder(actor, insumo.getUsuarioId())) {
+		if (!insumo || !puedeAcceder(actor, insumo.getOrganizacionId())) {
 			throw new InsumoNotFoundError(id);
 		}
 		return insumo;

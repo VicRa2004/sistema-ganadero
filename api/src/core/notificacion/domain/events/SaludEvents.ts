@@ -2,7 +2,7 @@ import type { DomainEvent } from "@/core/shared/domain/events/DomainEvent";
 import type { TipoNotificacion } from "../TipoNotificacion";
 
 export interface AlertaNotificacionPayload {
-	usuarioId: number;
+	organizacionId: number;
 	tipo: TipoNotificacion;
 	titulo: string;
 	cuerpo: string;

@@ -15,8 +15,8 @@ interface Fila {
 	deletedAt: Date | null;
 	nombre?: string;
 	identificador?: string;
-	usuarioId?: number;
-	terreno?: ({ usuarioId: number } & Eliminable) | null;
+	organizacionId: number;
+	terreno?: Eliminable;
 	propietario?: Eliminable;
 }
 
@@ -31,7 +31,6 @@ interface Delegado {
 interface Config {
 	delegado: () => Delegado;
 	select: object;
-	whereDueño: (usuarioId: number) => object;
 }
 
 const eliminado = { deletedAt: true } as const;
@@ -41,39 +40,32 @@ const CONFIG: Record<TipoPapelera, Config> = {
 		delegado: () => prisma.ganado as unknown as Delegado,
 		select: {
 			identificador: true,
-			terreno: { select: { usuarioId: true, ...eliminado } },
+			terreno: { select: eliminado },
 			propietario: { select: eliminado },
 		},
-		whereDueño: (usuarioId) => ({ terreno: { usuarioId } }),
 	},
 	lote: {
 		delegado: () => prisma.lote as unknown as Delegado,
 		select: {
 			nombre: true,
-			usuarioId: true,
-			terreno: { select: { usuarioId: true, ...eliminado } },
+			terreno: { select: eliminado },
 		},
-		whereDueño: (usuarioId) => ({ usuarioId }),
 	},
 	insumo: {
 		delegado: () => prisma.insumo as unknown as Delegado,
-		select: { nombre: true, usuarioId: true },
-		whereDueño: (usuarioId) => ({ usuarioId }),
+		select: { nombre: true },
 	},
 	veterinario: {
 		delegado: () => prisma.veterinario as unknown as Delegado,
-		select: { nombre: true, usuarioId: true },
-		whereDueño: (usuarioId) => ({ usuarioId }),
+		select: { nombre: true },
 	},
 	propietario: {
 		delegado: () => prisma.propietario as unknown as Delegado,
-		select: { nombre: true, usuarioId: true },
-		whereDueño: (usuarioId) => ({ usuarioId }),
+		select: { nombre: true },
 	},
 	terreno: {
 		delegado: () => prisma.terreno as unknown as Delegado,
-		select: { nombre: true, usuarioId: true },
-		whereDueño: (usuarioId) => ({ usuarioId }),
+		select: { nombre: true },
 	},
 };
 
@@ -81,7 +73,7 @@ const toElemento = (f: Fila): ElementoPapelera => ({
 	id: f.id,
 	nombre: f.nombre ?? f.identificador ?? `#${f.id}`,
 	eliminadoEn: f.deletedAt as Date,
-	usuarioId: f.usuarioId ?? f.terreno?.usuarioId ?? 0,
+	organizacionId: f.organizacionId,
 	dependeDeEliminado: Boolean(f.terreno?.deletedAt || f.propietario?.deletedAt),
 });
 
@@ -92,19 +84,18 @@ export class PrismaPapeleraRepository implements PapeleraRepository {
 		// `deletedAt` explícito anula el filtro automático de borrado lógico
 		return {
 			delegado: delegado(),
-			select: { id: true, deletedAt: true, ...select },
+			select: { id: true, organizacionId: true, deletedAt: true, ...select },
 			where: { deletedAt: { not: null }, ...where },
 		};
 	}
 
 	async listar(
 		tipo: TipoPapelera,
-		{ page, limit, usuarioId }: PapeleraFilters,
+		{ page, limit, organizacionId }: PapeleraFilters,
 	): Promise<Pagination<ElementoPapelera>> {
-		const { delegado, select, where } = this.consultar(
-			tipo,
-			usuarioId === undefined ? {} : CONFIG[tipo].whereDueño(usuarioId),
-		);
+		const { delegado, select, where } = this.consultar(tipo, {
+			organizacionId,
+		});
 		const [filas, totalItems] = await Promise.all([
 			delegado.findMany({
 				where,

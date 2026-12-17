@@ -21,6 +21,7 @@ export class ListarNotificacionesController extends BaseController {
 			const result = await this.useCase.run({
 				...query,
 				usuarioId: actor.id,
+				organizacionId: actor.organizacionId,
 			});
 			return this.ok(c, result);
 		});

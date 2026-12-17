@@ -29,6 +29,7 @@ export class AuditMiddleware {
 		this.repository
 			.registrar({
 				usuarioId: user.id,
+				organizacionId: user.organizacionId ?? null,
 				metodo: c.req.method,
 				ruta: c.req.path.slice(0, 255),
 				estado: c.res.status,

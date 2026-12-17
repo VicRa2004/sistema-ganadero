@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type { ImageStorageService } from "@/core/shared/domain/services/ImageStorageService";
 import { Terreno } from "../../domain/Terreno";
 import type { TerrenoRepository } from "../../domain/repository/TerrenoRepository";
@@ -19,7 +20,10 @@ export class RegistrarTerrenoUseCase {
 		private readonly imageStorageService: ImageStorageService,
 	) {}
 
-	public async run(dto: RegistrarTerrenoInputDto): Promise<TerrenoOutputDto> {
+	public async run(
+		dto: RegistrarTerrenoInputDto,
+		actor: Actor,
+	): Promise<TerrenoOutputDto> {
 		let imagenTerrenoPath: string | null = null;
 		if (dto.imagenTerreno && dto.imagenTerreno instanceof File) {
 			imagenTerrenoPath = await this.imageStorageService.upload(
@@ -34,7 +38,8 @@ export class RegistrarTerrenoUseCase {
 			dto.extensionHectareas,
 			dto.capacidadMaxima,
 			imagenTerrenoPath,
-			dto.usuarioId,
+			actor.id,
+			actor.organizacionId,
 			dto.poligono ?? null,
 		);
 

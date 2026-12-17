@@ -1,28 +1,29 @@
 import { BaseError } from "./error/BaseError";
 
-/** Usuario autenticado que ejecuta una operación. */
+/** Usuario autenticado que ejecuta una operación, dentro de su rancho activo. */
 export interface Actor {
 	id: number;
+	/** Rol global de la cuenta: ADMIN administra la plataforma, no los ranchos ajenos. */
 	role: string;
+	/** Rancho activo, ya validado contra la membresía por `AuthMiddleware.handleRancho`. */
+	organizacionId: number;
 }
 
-export const esAdmin = (actor: Actor): boolean => actor.role === "ADMIN";
+/** Administrador de la plataforma. No da acceso a los datos de ranchos de los que no es miembro. */
+export const esAdmin = (actor: { role: string }): boolean =>
+	actor.role === "ADMIN";
 
-/** Un ADMIN accede a todo; el resto solo a lo que le pertenece. */
-export const puedeAcceder = (actor: Actor, usuarioIdDelRecurso: number) =>
-	esAdmin(actor) || actor.id === usuarioIdDelRecurso;
+/** Solo se accede a los recursos del rancho activo. */
+export const puedeAcceder = (actor: Actor, organizacionIdDelRecurso: number) =>
+	actor.organizacionId === organizacionIdDelRecurso;
 
-/** Filtro de propiedad para repositorios: undefined = sin restricción (ADMIN). */
-export const usuarioIdDeFiltro = (actor: Actor): number | undefined =>
-	esAdmin(actor) ? undefined : actor.id;
-
-/** Política de propiedad: lanza 403 con `mensaje` si el actor no puede acceder al recurso. */
+/** Política de propiedad: lanza 403 con `mensaje` si el recurso no es del rancho activo. */
 export function assertPuedeAcceder(
 	actor: Actor,
-	usuarioIdDelRecurso: number,
+	organizacionIdDelRecurso: number,
 	mensaje: string,
 ): void {
-	if (!puedeAcceder(actor, usuarioIdDelRecurso)) {
+	if (!puedeAcceder(actor, organizacionIdDelRecurso)) {
 		throw new BaseError(mensaje, 403);
 	}
 }

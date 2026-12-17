@@ -19,7 +19,7 @@ export class SaludRouter {
 		private readonly evaluarController: EvaluarAlertasSanitariasController,
 	) {
 		this.router = new Hono();
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 		const evaluarLimit = rateLimit({
 			windowMs: 60 * 1000,
 			max: env.NODE_ENV === "test" ? 1000 : 10,

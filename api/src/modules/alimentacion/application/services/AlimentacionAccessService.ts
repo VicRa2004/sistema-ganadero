@@ -29,7 +29,7 @@ export class AlimentacionAccessService {
 		actor: Actor,
 	): Promise<RacionAlimentacion> {
 		const racion = await this.alimentacionRepository.findRacionById(id);
-		if (!racion || !puedeAcceder(actor, racion.getUsuarioId())) {
+		if (!racion || !puedeAcceder(actor, racion.getOrganizacionId())) {
 			throw new RacionNotFoundError(id);
 		}
 		return racion;
@@ -40,7 +40,7 @@ export class AlimentacionAccessService {
 		actor: Actor,
 	): Promise<Insumo> {
 		const insumo = await this.insumoRepository.findById(insumoId);
-		if (!insumo || !puedeAcceder(actor, insumo.getUsuarioId())) {
+		if (!insumo || !puedeAcceder(actor, insumo.getOrganizacionId())) {
 			throw new InsumoNotFoundError(insumoId);
 		}
 		if (insumo.getTipo() !== "ALIMENTO") {
@@ -63,7 +63,7 @@ export class AlimentacionAccessService {
 		}
 		if (terrenoId) {
 			const terreno = await this.terrenoRepository.findById(terrenoId);
-			if (!terreno || !puedeAcceder(actor, terreno.getUsuarioId())) {
+			if (!terreno || !puedeAcceder(actor, terreno.getOrganizacionId())) {
 				throw new TerrenoNotFoundError(terrenoId);
 			}
 		}

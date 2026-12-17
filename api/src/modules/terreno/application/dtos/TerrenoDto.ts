@@ -7,7 +7,6 @@ export interface RegistrarTerrenoInputDto {
 	capacidadMaxima: number;
 	imagenTerreno?: File | null;
 	poligono?: Poligono | null;
-	usuarioId: number;
 }
 
 export interface ActualizarTerrenoInputDto {

@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -29,7 +30,10 @@ describe.skipIf(!E2E_URL)("Historial de pesajes (e2e)", () => {
 	let app: App;
 	let prisma: Prisma;
 	const sufijo = Date.now();
-	const usuarios: Record<string, { id: number; token: string }> = {};
+	const usuarios: Record<
+		string,
+		{ id: number; token: string; organizacionId?: number }
+	> = {};
 	let terrenoId: number;
 	let propietarioId: number;
 	let razaId: number;
@@ -49,7 +53,8 @@ describe.skipIf(!E2E_URL)("Historial de pesajes (e2e)", () => {
 			process.env.JWT_SECRET as string,
 			{ expiresIn: "15m" },
 		);
-		usuarios[clave] = { id: user.id, token };
+		const organizacionId = await crearRancho(prisma, user.id);
+		usuarios[clave] = { id: user.id, token, organizacionId };
 	};
 
 	const call = (
@@ -120,11 +125,16 @@ describe.skipIf(!E2E_URL)("Historial de pesajes (e2e)", () => {
 				extensionHectareas: 1,
 				capacidadMaxima: 1000,
 				usuarioId: usuarios.a?.id as number,
+				organizacionId: usuarios.a?.organizacionId as number,
 			},
 		});
 		terrenoId = terreno.id;
 		const propietario = await prisma.propietario.create({
-			data: { nombre: "P", usuarioId: usuarios.a?.id as number },
+			data: {
+				nombre: "P",
+				usuarioId: usuarios.a?.id as number,
+				organizacionId: usuarios.a?.organizacionId as number,
+			},
 		});
 		propietarioId = propietario.id;
 		razaId = (
@@ -135,10 +145,10 @@ describe.skipIf(!E2E_URL)("Historial de pesajes (e2e)", () => {
 
 	afterAll(async () => {
 		if (!prisma) return;
-		const ids = Object.values(usuarios).map((u) => u.id);
-		await prisma.ganado.deleteMany({ where: { terrenoId } });
-		await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-		await prisma.user.deleteMany({ where: { id: { in: ids } } });
+		await borrarUsuariosYRanchos(
+			prisma,
+			Object.values(usuarios).map((u) => u.id),
+		);
 	});
 
 	it("al registrar un animal su peso inicial queda como primer pesaje", async () => {

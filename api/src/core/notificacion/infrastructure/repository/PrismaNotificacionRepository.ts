@@ -13,6 +13,7 @@ import type { TipoNotificacion } from "../../domain/TipoNotificacion";
 interface PrismaNotificacionRecord {
 	id: number;
 	usuarioId: number;
+	organizacionId: number;
 	tipo: TipoNotificacion;
 	titulo: string;
 	cuerpo: string;
@@ -29,6 +30,7 @@ export class PrismaNotificacionRepository implements NotificacionRepository {
 		return Notificacion.reconstitute(
 			record.id,
 			record.usuarioId,
+			record.organizacionId,
 			record.tipo,
 			record.titulo,
 			record.cuerpo,
@@ -46,6 +48,7 @@ export class PrismaNotificacionRepository implements NotificacionRepository {
 		const skip = (filters.page - 1) * filters.limit;
 		const where: Prisma.NotificacionWhereInput = {
 			usuarioId: filters.usuarioId,
+			organizacionId: filters.organizacionId,
 		};
 		if (filters.soloNoLeidas) {
 			where.leidaAt = null;
@@ -74,9 +77,12 @@ export class PrismaNotificacionRepository implements NotificacionRepository {
 		};
 	}
 
-	public async countNoLeidas(usuarioId: number): Promise<number> {
+	public async countNoLeidas(
+		usuarioId: number,
+		organizacionId: number,
+	): Promise<number> {
 		return db().notificacion.count({
-			where: { usuarioId, leidaAt: null },
+			where: { usuarioId, organizacionId, leidaAt: null },
 		});
 	}
 
@@ -87,6 +93,7 @@ export class PrismaNotificacionRepository implements NotificacionRepository {
 			data: [
 				{
 					usuarioId: notificacion.getUsuarioId(),
+					organizacionId: notificacion.getOrganizacionId(),
 					tipo: notificacion.getTipo(),
 					titulo: notificacion.getTitulo(),
 					cuerpo: notificacion.getCuerpo(),
@@ -113,9 +120,10 @@ export class PrismaNotificacionRepository implements NotificacionRepository {
 	public async marcarLeida(
 		id: number,
 		usuarioId: number,
+		organizacionId: number,
 	): Promise<Notificacion | null> {
 		const existing = await db().notificacion.findFirst({
-			where: { id, usuarioId },
+			where: { id, usuarioId, organizacionId },
 		});
 		if (!existing) return null;
 
@@ -128,12 +136,27 @@ export class PrismaNotificacionRepository implements NotificacionRepository {
 		return this.toDomain(updated as unknown as PrismaNotificacionRecord);
 	}
 
-	public async marcarTodasLeidas(usuarioId: number): Promise<number> {
+	public async marcarTodasLeidas(
+		usuarioId: number,
+		organizacionId: number,
+	): Promise<number> {
 		const result = await db().notificacion.updateMany({
-			where: { usuarioId, leidaAt: null },
+			where: { usuarioId, organizacionId, leidaAt: null },
 			data: { leidaAt: new Date() },
 		});
 		return result.count;
+	}
+
+	public async findDestinatarios(organizacionId: number): Promise<number[]> {
+		const miembros = await db().miembro.findMany({
+			where: {
+				organizacionId,
+				rol: { in: ["DUENO", "ADMIN"] },
+				usuario: { isActive: true },
+			},
+			select: { usuarioId: true },
+		});
+		return miembros.map((m) => m.usuarioId);
 	}
 
 	public async getPreferencias(

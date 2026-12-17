@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+import type { Actor } from "@/core/shared/domain/Actor";
 import { BaseError } from "@/core/shared/domain/error/BaseError";
 import type { NotificacionRepository } from "../../domain/repository/NotificacionRepository";
 import type { NotificacionOutputDto } from "../dtos/NotificacionDto";
@@ -19,11 +20,12 @@ export class MarcarNotificacionLeidaUseCase {
 		private readonly mapper: NotificacionMapper,
 	) {}
 
-	public async run(
-		id: number,
-		usuarioId: number,
-	): Promise<NotificacionOutputDto> {
-		const actualizada = await this.repository.marcarLeida(id, usuarioId);
+	public async run(id: number, actor: Actor): Promise<NotificacionOutputDto> {
+		const actualizada = await this.repository.marcarLeida(
+			id,
+			actor.id,
+			actor.organizacionId,
+		);
 		if (!actualizada) {
 			throw new NotificacionNotFoundError(id);
 		}

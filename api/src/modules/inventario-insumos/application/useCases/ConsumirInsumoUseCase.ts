@@ -5,11 +5,7 @@ import {
 	AlertaNotificacionDomainEvent,
 	type OutboxEventPublisher,
 } from "@/core/notificacion/domain/events/SaludEvents";
-import {
-	type Actor,
-	assertPuedeAcceder,
-	esAdmin,
-} from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { BaseError } from "@/core/shared/domain/error/BaseError";
 import type { TransactionRunner } from "@/core/shared/domain/services/TransactionRunner";
 import { InsumoNotFoundError } from "../../domain/error/InsumoNotFoundError";
@@ -42,12 +38,12 @@ export class ConsumirInsumoUseCase {
 		dto: ConsumirInsumoInputDto,
 		actor: Actor,
 	): Promise<void> {
-		const usuarioFilter = esAdmin(actor) ? {} : { usuarioId: actor.id };
+		const { organizacionId } = actor;
 		if (dto.ganadoId !== undefined) {
 			const ganado = await db().ganado.findFirst({
 				where: {
 					id: dto.ganadoId,
-					...(!esAdmin(actor) && { terreno: { usuarioId: actor.id } }),
+					organizacionId,
 				},
 				select: { id: true },
 			});
@@ -60,7 +56,7 @@ export class ConsumirInsumoUseCase {
 		}
 		if (dto.terrenoId !== undefined) {
 			const terreno = await db().terreno.findFirst({
-				where: { id: dto.terrenoId, ...usuarioFilter },
+				where: { id: dto.terrenoId, organizacionId },
 				select: { id: true },
 			});
 			if (!terreno) {
@@ -72,7 +68,7 @@ export class ConsumirInsumoUseCase {
 		}
 		if (dto.loteId !== undefined) {
 			const lote = await db().lote.findFirst({
-				where: { id: dto.loteId, ...usuarioFilter },
+				where: { id: dto.loteId, organizacionId },
 				select: { id: true },
 			});
 			if (!lote) {
@@ -84,18 +80,16 @@ export class ConsumirInsumoUseCase {
 	public async run(
 		id: number,
 		dto: ConsumirInsumoInputDto,
-		usuarioId: number,
-		rol: string,
+		actor: Actor,
 	): Promise<InsumoOutputDto> {
 		const insumo = await this.insumoRepository.findById(id);
 		if (!insumo) {
 			throw new InsumoNotFoundError(id);
 		}
 
-		const actor: Actor = { id: usuarioId, role: rol };
 		assertPuedeAcceder(
 			actor,
-			insumo.getUsuarioId(),
+			insumo.getOrganizacionId(),
 			"No tienes permiso para consumir este insumo",
 		);
 
@@ -135,7 +129,7 @@ export class ConsumirInsumoUseCase {
 						ganadoId: dto.ganadoId ?? null,
 						terrenoId: dto.terrenoId ?? null,
 						loteId: dto.loteId ?? null,
-						usuarioId,
+						usuarioId: actor.id,
 					}),
 				);
 			}
@@ -150,7 +144,7 @@ export class ConsumirInsumoUseCase {
 			if (this.outbox) {
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("insumo.bajo-stock", {
-						usuarioId: saved.getUsuarioId(),
+						organizacionId: saved.getOrganizacionId(),
 						tipo: "STOCK_BAJO",
 						titulo: `Stock bajo: ${saved.getNombre()}`,
 						cuerpo: `El insumo "${saved.getNombre()}" tiene ${saved.getStock()} ${saved.getUnidadMedida()} (mínimo: ${saved.getStockMinimo()} ${saved.getUnidadMedida()}).`,

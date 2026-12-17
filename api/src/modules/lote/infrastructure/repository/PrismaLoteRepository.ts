@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { db } from "@/core/config/transaction";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import { Lote } from "../../domain/Lote";
@@ -19,6 +18,7 @@ interface PrismaLoteRecord {
 	terrenoId: number | null;
 	activo: boolean;
 	usuarioId: number;
+	organizacionId: number;
 	terreno?: { nombre: string } | null;
 	_count?: { miembros: number };
 }
@@ -34,6 +34,7 @@ export class PrismaLoteRepository implements LoteRepository {
 			terrenoId: record.terrenoId,
 			activo: record.activo,
 			usuarioId: record.usuarioId,
+			organizacionId: record.organizacionId,
 			cantidadAnimales: record._count?.miembros ?? 0,
 			terrenoNombre: record.terreno?.nombre ?? null,
 		});
@@ -109,8 +110,8 @@ export class PrismaLoteRepository implements LoteRepository {
 	public async findAll(filters: LoteFilters): Promise<Pagination<Lote>> {
 		const skip = (filters.page - 1) * filters.limit;
 		const where: Prisma.LoteWhereInput = {};
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) where.usuarioId = usuarioId;
+		const { organizacionId } = filters.actor;
+		where.organizacionId = organizacionId;
 		if (filters.nombre?.trim()) {
 			where.nombre = { contains: filters.nombre.trim(), mode: "insensitive" };
 		}
@@ -155,6 +156,7 @@ export class PrismaLoteRepository implements LoteRepository {
 					terrenoId: lote.getTerrenoId(),
 					activo: lote.esActivo(),
 					usuarioId: lote.getUsuarioId(),
+					organizacionId: lote.getOrganizacionId(),
 				},
 				include: {
 					terreno: { select: { nombre: true } },

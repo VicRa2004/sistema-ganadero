@@ -20,10 +20,11 @@ export class ObtenerUsoUsuariosUseCase {
 
 	public async run(
 		dias: number,
+		organizacionId?: number,
 		ahora = new Date(),
 	): Promise<UsoUsuarioOutputDto[]> {
 		const desde = new Date(ahora.getTime() - dias * DIA_MS);
-		const uso = await this.repository.usoPorUsuario(desde);
+		const uso = await this.repository.usoPorUsuario(desde, organizacionId);
 		return uso
 			.map((u) => ({
 				...u,

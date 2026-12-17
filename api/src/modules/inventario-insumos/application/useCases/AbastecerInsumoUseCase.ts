@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import type { TransactionRunner } from "@/core/shared/domain/services/TransactionRunner";
 import { InsumoNotFoundError } from "../../domain/error/InsumoNotFoundError";
 import { MovimientoInsumo } from "../../domain/MovimientoInsumo";
@@ -27,8 +27,7 @@ export class AbastecerInsumoUseCase {
 	public async run(
 		id: number,
 		dto: AbastecerInsumoInputDto,
-		usuarioId: number,
-		rol: string,
+		actor: Actor,
 	): Promise<InsumoOutputDto> {
 		const insumo = await this.insumoRepository.findById(id);
 		if (!insumo) {
@@ -36,8 +35,8 @@ export class AbastecerInsumoUseCase {
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			insumo.getUsuarioId(),
+			actor,
+			insumo.getOrganizacionId(),
 			"No tienes permiso para abastecer este insumo",
 		);
 
@@ -90,7 +89,7 @@ export class AbastecerInsumoUseCase {
 						costoUnitario: dto.costoUnitario ?? updated.getCostoUnitario(),
 						motivo: dto.motivo?.trim() || "Abastecimiento de inventario",
 						referenciaTipo: "ABASTECIMIENTO",
-						usuarioId,
+						usuarioId: actor.id,
 					}),
 				);
 			}

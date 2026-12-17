@@ -11,14 +11,22 @@ const passwordSchema = z
 		"La contraseña debe incluir al menos un carácter especial",
 	);
 
+const tokenSchema = z
+	.string()
+	.regex(/^[a-f0-9]{96}$/, "El enlace no es válido");
+
 export const loginSchema = z.object({
 	email: z.email("El email es requerido y debe ser válido"),
 	password: z.string().min(1, "La contraseña es requerida"),
 });
 
 export const registerSchema = z.object({
-	name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
-	email: z.email("El email es requerido y debe ser válido"),
+	token: tokenSchema,
+	name: z
+		.string()
+		.trim()
+		.min(2, "El nombre debe tener al menos 2 caracteres")
+		.max(255),
 	password: passwordSchema,
 });
 
@@ -35,10 +43,6 @@ export const updateProfileSchema = z.object({
 	name: z.string().trim().min(1, "El nombre es requerido").max(255),
 	email: z.email("Debe ser un email válido").max(128),
 });
-
-const tokenSchema = z
-	.string()
-	.regex(/^[a-f0-9]{96}$/, "El enlace no es válido");
 
 export const verificarEmailSchema = z.object({ token: tokenSchema });
 

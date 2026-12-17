@@ -46,6 +46,7 @@ export class CrearLoteUseCase {
 			terrenoId: dto.terrenoId ?? null,
 			activo: dto.activo ?? true,
 			usuarioId: actor.id,
+			organizacionId: actor.organizacionId,
 		});
 
 		const saved = await this.transactionRunner.run(async () => {

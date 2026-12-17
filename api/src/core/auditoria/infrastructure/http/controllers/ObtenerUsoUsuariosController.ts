@@ -17,7 +17,7 @@ export class ObtenerUsoUsuariosController extends BaseController {
 	public run = async (c: Context): Promise<Response> => {
 		return this.executeSafely(c, async () => {
 			const { dias } = validate(usoUsuariosQuerySchema, c.req.query());
-			return this.ok(c, await this.useCase.run(dias));
+			return this.ok(c, await this.useCase.run(dias, this.getRanchoOTodos(c)));
 		});
 	};
 }

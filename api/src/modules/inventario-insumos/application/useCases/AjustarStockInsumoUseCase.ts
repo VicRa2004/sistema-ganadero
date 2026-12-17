@@ -47,7 +47,7 @@ export class AjustarStockInsumoUseCase {
 		}
 		assertPuedeAcceder(
 			actor,
-			insumo.getUsuarioId(),
+			insumo.getOrganizacionId(),
 			"No tienes permiso para ajustar este insumo",
 		);
 
@@ -94,7 +94,7 @@ export class AjustarStockInsumoUseCase {
 			if (this.outbox) {
 				await this.outbox.publish(
 					new AlertaNotificacionDomainEvent("insumo.bajo-stock", {
-						usuarioId: saved.getUsuarioId(),
+						organizacionId: saved.getOrganizacionId(),
 						tipo: "STOCK_BAJO",
 						titulo: `Stock bajo: ${saved.getNombre()}`,
 						cuerpo: `El insumo "${saved.getNombre()}" tiene ${saved.getStock()} ${saved.getUnidadMedida()} (mínimo: ${saved.getStockMinimo()} ${saved.getUnidadMedida()}).`,

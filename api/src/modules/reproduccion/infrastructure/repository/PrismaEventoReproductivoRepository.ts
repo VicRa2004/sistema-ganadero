@@ -1,6 +1,5 @@
 import { injectable } from "tsyringe";
 import { db } from "@/core/config/transaction";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { SexoGanado } from "@/modules/ganado/domain/Ganado";
 import type { Prisma } from "@/generated/prisma/client";
@@ -118,15 +117,10 @@ export class PrismaEventoReproductivoRepository
 			};
 		}
 
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			andConditions.push({
-				hembra: {
-					deletedAt: null,
-					terreno: { deletedAt: null, usuarioId },
-				},
-			});
-		}
+		const { organizacionId } = filters.actor;
+		andConditions.push({
+			hembra: { deletedAt: null, organizacionId, terreno: { deletedAt: null } },
+		});
 
 		if (andConditions.length > 0) {
 			whereClause.AND = andConditions;

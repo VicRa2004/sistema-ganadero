@@ -3,6 +3,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import jwt from "jsonwebtoken";
+import { borrarUsuariosYRanchos, crearRancho } from "./rancho";
 
 const E2E_URL = process.env.E2E_DATABASE_URL;
 if (E2E_URL) {
@@ -41,6 +42,7 @@ describe.skipIf(!E2E_URL)("Salud, calendario y recordatorios (e2e)", () => {
 			process.env.JWT_SECRET as string,
 			{ algorithm: "HS256", expiresIn: "1h" },
 		);
+		await crearRancho(prisma, user.id);
 		return { id: user.id, token };
 	};
 
@@ -83,23 +85,8 @@ describe.skipIf(!E2E_URL)("Salud, calendario y recordatorios (e2e)", () => {
 	});
 
 	afterAll(async () => {
-		if (!E2E_URL) return;
-		const ids = [userA.id, userB.id];
-		await prisma.sesionSanitaria.deleteMany({
-			where: { veterinario: { usuarioId: { in: ids } } },
-		});
-		await prisma.planSanitario.deleteMany({
-			where: { usuarioId: { in: ids } },
-		});
-		await prisma.ganado.deleteMany({
-			where: { terreno: { usuarioId: { in: ids } } },
-		});
-		await prisma.insumo.deleteMany({ where: { usuarioId: { in: ids } } });
-		await prisma.veterinario.deleteMany({ where: { usuarioId: { in: ids } } });
-		await prisma.terreno.deleteMany({ where: { usuarioId: { in: ids } } });
-		await prisma.propietario.deleteMany({ where: { usuarioId: { in: ids } } });
-		await prisma.userRole.deleteMany({ where: { userId: { in: ids } } });
-		await prisma.user.deleteMany({ where: { id: { in: ids } } });
+		if (!prisma) return;
+		await borrarUsuariosYRanchos(prisma, [userA.id, userB.id]);
 	});
 
 	it("un insumo bajo stock genera exactamente una notificación y respeta preferencias", async () => {

@@ -28,7 +28,7 @@ export class RegistrarPropietarioUseCase {
 		if (dto.correo && dto.correo.trim() !== "") {
 			const existing = await this.propietarioRepository.findByEmail(
 				dto.correo,
-				actor.id,
+				actor.organizacionId,
 			);
 			if (existing) {
 				throw new PropietarioDuplicateEmailError(dto.correo);
@@ -45,6 +45,7 @@ export class RegistrarPropietarioUseCase {
 
 		const propietario = Propietario.create(
 			actor.id,
+			actor.organizacionId,
 			dto.nombre,
 			dto.telefono ?? null,
 			dto.correo ?? null,

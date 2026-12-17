@@ -14,6 +14,7 @@ export class RacionAlimentacion extends Entity {
 		private activo: boolean,
 		private observaciones: string | null,
 		private readonly usuarioId: number,
+		private readonly organizacionId: number,
 		private readonly insumoNombre: string = "",
 		private readonly insumoUnidad: string = "",
 		private readonly terrenoNombre: string | null = null,
@@ -32,6 +33,7 @@ export class RacionAlimentacion extends Entity {
 		activo?: boolean;
 		observaciones?: string | null;
 		usuarioId: number;
+		organizacionId: number;
 	}): RacionAlimentacion {
 		if (!params.nombre?.trim()) {
 			throw new ValidationError("El nombre de la ración es obligatorio");
@@ -63,6 +65,7 @@ export class RacionAlimentacion extends Entity {
 			params.activo ?? true,
 			params.observaciones?.trim() ? params.observaciones.trim() : null,
 			params.usuarioId,
+			params.organizacionId,
 		);
 	}
 
@@ -77,6 +80,7 @@ export class RacionAlimentacion extends Entity {
 		activo: boolean;
 		observaciones: string | null;
 		usuarioId: number;
+		organizacionId: number;
 		insumoNombre?: string;
 		insumoUnidad?: string;
 		terrenoNombre?: string | null;
@@ -93,6 +97,7 @@ export class RacionAlimentacion extends Entity {
 			params.activo,
 			params.observaciones,
 			params.usuarioId,
+			params.organizacionId,
 			params.insumoNombre ?? "",
 			params.insumoUnidad ?? "",
 			params.terrenoNombre ?? null,
@@ -126,6 +131,10 @@ export class RacionAlimentacion extends Entity {
 	}
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 	public getInsumoNombre(): string {
 		return this.insumoNombre;

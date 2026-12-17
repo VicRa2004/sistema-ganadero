@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import { Prisma } from "@/generated/prisma/client";
 import type { DashboardResumenDto } from "../../application/dtos/DashboardResumenDto";
 import type { DashboardResumenQuery } from "../../application/queries/DashboardResumenQuery";
@@ -8,7 +8,7 @@ import type { DashboardResumenQuery } from "../../application/queries/DashboardR
 @injectable()
 export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 	public async obtenerResumen(actor: Actor): Promise<DashboardResumenDto> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const ahora = new Date();
 		const en30Dias = new Date(ahora);
 		en30Dias.setDate(en30Dias.getDate() + 30);
@@ -16,14 +16,8 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 		en7Dias.setDate(en7Dias.getDate() + 7);
 		const hace6Meses = new Date(ahora.getFullYear(), ahora.getMonth() - 5, 1);
 
-		const filtroTerrenoSql =
-			usuarioId !== undefined
-				? Prisma.sql`AND t."terr_fkusuario" = ${usuarioId}`
-				: Prisma.empty;
-		const filtroInsumoSql =
-			usuarioId !== undefined
-				? Prisma.sql`AND i."ins_fkusuario" = ${usuarioId}`
-				: Prisma.empty;
+		const filtroTerrenoSql = Prisma.sql`AND t."terr_fkorganizacion" = ${organizacionId}`;
+		const filtroInsumoSql = Prisma.sql`AND i."ins_fkorganizacion" = ${organizacionId}`;
 
 		const [
 			totalesRows,
@@ -213,7 +207,7 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 			prisma.insumo.findMany({
 				where: {
 					fechaCaducidad: { lte: en30Dias },
-					...(usuarioId !== undefined && { usuarioId }),
+					organizacionId,
 				},
 				orderBy: { fechaCaducidad: "asc" },
 				take: 10,
@@ -221,7 +215,7 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 			prisma.insumo.count({
 				where: {
 					fechaCaducidad: { lte: en30Dias },
-					...(usuarioId !== undefined && { usuarioId }),
+					organizacionId,
 				},
 			}),
 			prisma.tratamientoMedico.count({
@@ -229,7 +223,7 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 					activo: true,
 					ganado: {
 						deletedAt: null,
-						...(usuarioId !== undefined && { terreno: { usuarioId } }),
+						organizacionId,
 					},
 				},
 			}),
@@ -238,7 +232,7 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 					activo: true,
 					ganado: {
 						deletedAt: null,
-						...(usuarioId !== undefined && { terreno: { usuarioId } }),
+						organizacionId,
 					},
 				},
 				include: {
@@ -250,14 +244,14 @@ export class PrismaDashboardResumenQuery implements DashboardResumenQuery {
 			prisma.sesionSanitaria.count({
 				where: {
 					estado: "PROGRAMADA",
-					...(usuarioId !== undefined && { veterinario: { usuarioId } }),
+					veterinario: { organizacionId },
 				},
 			}),
 			prisma.sesionSanitaria.findMany({
 				where: {
 					estado: "PROGRAMADA",
 					fecha: { lte: en7Dias },
-					...(usuarioId !== undefined && { veterinario: { usuarioId } }),
+					veterinario: { organizacionId },
 				},
 				include: {
 					insumo: { select: { nombre: true } },

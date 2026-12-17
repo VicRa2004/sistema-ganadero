@@ -179,7 +179,10 @@ export class RegistrarEventoReproductivoUseCase {
 				}
 				aretesLote.add(areteNorm.toLowerCase());
 
-				const existente = await this.ganadoRepo.findByIdentificador(areteNorm);
+				const existente = await this.ganadoRepo.findByIdentificador(
+					areteNorm,
+					actor.organizacionId,
+				);
 				if (existente) {
 					throw new GanadoDuplicateIdentificadorError(areteNorm);
 				}
@@ -217,6 +220,7 @@ export class RegistrarEventoReproductivoUseCase {
 						null,
 						razaId,
 						terrenoId,
+						actor.organizacionId,
 						propietarioId,
 						padreIdFinal,
 						hembra.getId(),

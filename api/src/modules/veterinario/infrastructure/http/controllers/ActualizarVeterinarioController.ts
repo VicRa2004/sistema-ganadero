@@ -22,13 +22,11 @@ export class ActualizarVeterinarioController extends BaseController {
 			const { id } = validate(veterinarioIdSchema, { id: c.req.param("id") });
 			const body = await c.req.json();
 			const validatedData = actualizarVeterinarioSchema.parse(body);
-			const user = c.get("user");
 
 			const result = await this.actualizarUseCase.run(
 				id,
 				validatedData,
-				user.id,
-				user.role,
+				this.getActor(c),
 			);
 			return this.ok(c, result);
 		});

@@ -31,6 +31,7 @@ describe("RegistrarInsumoUseCase", () => {
 						insumo.getLote(),
 						insumo.getFechaCaducidad(),
 						insumo.getUsuarioId(),
+						insumo.getOrganizacionId(),
 						insumo.getPeriodoRetiroDias(),
 					),
 				),
@@ -49,10 +50,13 @@ describe("RegistrarInsumoUseCase", () => {
 			unidadMedida: "ml",
 			lote: "LOT-999",
 			fechaCaducidad: "2028-01-01T00:00:00.000Z",
-			usuarioId: 1,
 		};
 
-		const result = await useCase.run(input);
+		const result = await useCase.run(input, {
+			id: 1,
+			role: "USER",
+			organizacionId: 101,
+		});
 
 		expect(repository.save).toHaveBeenCalled();
 		expect(result).toEqual({

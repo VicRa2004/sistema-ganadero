@@ -14,7 +14,7 @@ export class EstadoDosFactoresController extends BaseController {
 
 	run = async (c: Context): Promise<Response> => {
 		return this.executeSafely(c, async () =>
-			this.ok(c, await this.useCase.run(this.getActor(c).id)),
+			this.ok(c, await this.useCase.run(this.getUsuarioId(c))),
 		);
 	};
 }

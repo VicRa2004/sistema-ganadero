@@ -6,7 +6,7 @@ import { EventoReproductivo } from "../../domain/EventoReproductivo";
 import { EventoReproductivoMapper } from "../mappers/EventoReproductivoMapper";
 import { RegistrarEventoReproductivoUseCase } from "./RegistrarEventoReproductivoUseCase";
 
-const actor: Actor = { id: 1, role: "USER" };
+const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 
 const animal = (
 	id: number,
@@ -24,6 +24,7 @@ const animal = (
 		1,
 		5,
 		2,
+		101,
 		null,
 		null,
 		null,
@@ -38,6 +39,7 @@ const terreno = Terreno.reconstitute(
 	10,
 	null,
 	1,
+	101,
 );
 
 describe("RegistrarEventoReproductivoUseCase", () => {
@@ -73,6 +75,7 @@ describe("RegistrarEventoReproductivoUseCase", () => {
 				g.getRazaId(),
 				g.getTerrenoId(),
 				g.getPropietarioId(),
+				101,
 				g.getPadreId(),
 				g.getMadreId(),
 				null,

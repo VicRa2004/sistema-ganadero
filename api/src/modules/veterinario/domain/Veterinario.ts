@@ -8,6 +8,7 @@ export class Veterinario extends Entity {
 	private cedulaProfesional: string;
 	private especialidad: string | null;
 	private usuarioId: number;
+	private organizacionId: number;
 
 	private constructor(
 		id: EntityId,
@@ -15,6 +16,7 @@ export class Veterinario extends Entity {
 		telefono: string,
 		cedulaProfesional: string,
 		usuarioId: number,
+		organizacionId: number,
 		especialidad: string | null = null,
 	) {
 		super(id);
@@ -22,6 +24,7 @@ export class Veterinario extends Entity {
 		this.telefono = telefono;
 		this.cedulaProfesional = cedulaProfesional;
 		this.usuarioId = usuarioId;
+		this.organizacionId = organizacionId;
 		this.especialidad = especialidad;
 	}
 
@@ -30,6 +33,7 @@ export class Veterinario extends Entity {
 		telefono: string,
 		cedulaProfesional: string,
 		usuarioId: number,
+		organizacionId: number,
 		especialidad: string | null = null,
 	): Veterinario {
 		if (!nombre || nombre.trim() === "") {
@@ -56,6 +60,7 @@ export class Veterinario extends Entity {
 			telefono,
 			cedulaProfesional,
 			usuarioId,
+			organizacionId,
 			especialidad,
 		);
 	}
@@ -66,6 +71,7 @@ export class Veterinario extends Entity {
 		telefono: string,
 		cedulaProfesional: string,
 		usuarioId: number,
+		organizacionId: number,
 		especialidad: string | null = null,
 	): Veterinario {
 		return new Veterinario(
@@ -74,6 +80,7 @@ export class Veterinario extends Entity {
 			telefono,
 			cedulaProfesional,
 			usuarioId,
+			organizacionId,
 			especialidad,
 		);
 	}
@@ -96,6 +103,10 @@ export class Veterinario extends Entity {
 
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public esNuevo(): boolean {

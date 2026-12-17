@@ -17,6 +17,7 @@ describe("InsumoMapper", () => {
 			"LOT-ABC",
 			fecha,
 			1,
+			101,
 		);
 
 		const dto = mapper.toDto(insumo);

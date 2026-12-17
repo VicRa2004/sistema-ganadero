@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import { TerrenoNotFoundError } from "../../domain/error/TerrenoNotFoundError";
 import type { TerrenoRepository } from "../../domain/repository/TerrenoRepository";
 import type { TerrenoOutputDto } from "../dtos/TerrenoDto";
@@ -14,19 +14,15 @@ export class ObtenerDetalleTerrenoUseCase {
 		private readonly mapper: TerrenoMapper,
 	) {}
 
-	public async run(
-		id: number,
-		usuarioId: number,
-		rol: string,
-	): Promise<TerrenoOutputDto> {
+	public async run(id: number, actor: Actor): Promise<TerrenoOutputDto> {
 		const terreno = await this.terrenoRepository.findById(id);
 		if (!terreno) {
 			throw new TerrenoNotFoundError(id);
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			terreno.getUsuarioId(),
+			actor,
+			terreno.getOrganizacionId(),
 			"No tienes permiso para acceder a este terreno",
 		);
 

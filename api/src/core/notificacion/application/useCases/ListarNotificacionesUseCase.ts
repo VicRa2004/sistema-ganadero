@@ -18,7 +18,7 @@ export class ListarNotificacionesUseCase {
 	): Promise<ListarNotificacionesOutputDto> {
 		const [paginado, noLeidas] = await Promise.all([
 			this.repository.findByUsuario(filters),
-			this.repository.countNoLeidas(filters.usuarioId),
+			this.repository.countNoLeidas(filters.usuarioId, filters.organizacionId),
 		]);
 
 		return {

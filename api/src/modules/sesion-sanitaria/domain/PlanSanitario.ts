@@ -23,6 +23,7 @@ export class PlanSanitario extends Entity {
 	private proximaEjecucion: Date;
 	private activo: boolean;
 	private readonly usuarioId: number;
+	private readonly organizacionId: number;
 	private readonly relaciones?: PlanSanitarioRelaciones;
 
 	private constructor(
@@ -39,6 +40,7 @@ export class PlanSanitario extends Entity {
 		proximaEjecucion: Date,
 		activo: boolean,
 		usuarioId: number,
+		organizacionId: number,
 		relaciones?: PlanSanitarioRelaciones,
 	) {
 		super(id);
@@ -54,6 +56,7 @@ export class PlanSanitario extends Entity {
 		this.proximaEjecucion = proximaEjecucion;
 		this.activo = activo;
 		this.usuarioId = usuarioId;
+		this.organizacionId = organizacionId;
 		this.relaciones = relaciones;
 	}
 
@@ -114,6 +117,7 @@ export class PlanSanitario extends Entity {
 		insumoId: number,
 		proximaEjecucion: Date,
 		usuarioId: number,
+		organizacionId: number,
 		opciones?: {
 			terrenoId?: number | null;
 			razaId?: number | null;
@@ -150,6 +154,7 @@ export class PlanSanitario extends Entity {
 			proximaEjecucion,
 			opciones?.activo ?? true,
 			usuarioId,
+			organizacionId,
 		);
 	}
 
@@ -167,6 +172,7 @@ export class PlanSanitario extends Entity {
 		proximaEjecucion: Date,
 		activo: boolean,
 		usuarioId: number,
+		organizacionId: number,
 		relaciones?: PlanSanitarioRelaciones,
 	): PlanSanitario {
 		return new PlanSanitario(
@@ -183,6 +189,7 @@ export class PlanSanitario extends Entity {
 			proximaEjecucion,
 			activo,
 			usuarioId,
+			organizacionId,
 			relaciones,
 		);
 	}
@@ -237,6 +244,10 @@ export class PlanSanitario extends Entity {
 
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 
 	public getRelaciones(): PlanSanitarioRelaciones | undefined {

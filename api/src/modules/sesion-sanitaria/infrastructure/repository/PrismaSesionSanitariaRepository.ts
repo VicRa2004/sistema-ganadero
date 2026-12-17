@@ -1,7 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
 import { db } from "@/core/config/transaction";
-import { usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
 import type { Pagination } from "@/core/shared/domain/Pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import { AplicacionSanitaria } from "../../domain/AplicacionSanitaria";
@@ -97,10 +96,8 @@ export class PrismaSesionSanitariaRepository
 		}
 
 		// La sesión pertenece al usuario dueño del veterinario
-		const usuarioId = usuarioIdDeFiltro(filters.actor);
-		if (usuarioId !== undefined) {
-			whereClause.veterinario = { usuarioId };
-		}
+		const { organizacionId } = filters.actor;
+		whereClause.veterinario = { organizacionId };
 
 		if (filters.fechaInicio || filters.fechaFin) {
 			whereClause.fecha = {};

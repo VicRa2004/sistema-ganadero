@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Actor } from "@/core/shared/domain/Actor";
 import { RegistrarSesionSanitariaUseCase } from "./RegistrarSesionSanitariaUseCase";
 
-const actor: Actor = { id: 1, role: "USER" };
+const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 
 const sesionRepository = { save: mock(async (s: unknown) => s) };
 const insumoRepository = { descontarStock: mock(), findById: mock() };

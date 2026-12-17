@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import { buildCsv } from "@/core/shared/infrastructure/libs/CsvBuilder";
 import { PdfBuilder } from "@/core/shared/infrastructure/libs/PdfBuilder";
 import { gananciaDiaria } from "../../domain/Pesaje";
@@ -22,7 +22,7 @@ export class ExportarGanadoUseCase {
 		filters: Omit<GanadoFilters, "page" | "limit" | "actor">,
 		actor: Actor,
 	): Promise<string> {
-		const usuarioFiltro = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const soloActivos = filters.soloActivos !== false;
 
 		const records = await prisma.ganado.findMany({
@@ -38,9 +38,7 @@ export class ExportarGanadoUseCase {
 				...(filters.razaId && { razaId: filters.razaId }),
 				...(filters.propietarioId && { propietarioId: filters.propietarioId }),
 				...(filters.sexo && { sexo: filters.sexo }),
-				...(usuarioFiltro !== undefined && {
-					terreno: { usuarioId: usuarioFiltro },
-				}),
+				organizacionId,
 			},
 			include: {
 				raza: { select: { nombre: true } },

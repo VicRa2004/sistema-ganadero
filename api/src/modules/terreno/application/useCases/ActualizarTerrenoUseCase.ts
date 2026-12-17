@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { assertPuedeAcceder } from "@/core/shared/domain/Actor";
+import { type Actor, assertPuedeAcceder } from "@/core/shared/domain/Actor";
 import type { ImageStorageService } from "@/core/shared/domain/services/ImageStorageService";
 import { TerrenoNotFoundError } from "../../domain/error/TerrenoNotFoundError";
 import type { TerrenoRepository } from "../../domain/repository/TerrenoRepository";
@@ -23,8 +23,7 @@ export class ActualizarTerrenoUseCase {
 	public async run(
 		id: number,
 		dto: ActualizarTerrenoInputDto,
-		usuarioId: number,
-		rol: string,
+		actor: Actor,
 	): Promise<TerrenoOutputDto> {
 		const terreno = await this.terrenoRepository.findById(id);
 		if (!terreno) {
@@ -32,8 +31,8 @@ export class ActualizarTerrenoUseCase {
 		}
 
 		assertPuedeAcceder(
-			{ id: usuarioId, role: rol },
-			terreno.getUsuarioId(),
+			actor,
+			terreno.getOrganizacionId(),
 			"No tienes permiso para acceder a este terreno",
 		);
 

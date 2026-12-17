@@ -148,7 +148,6 @@ describe("EnvSchema · valores vacíos de .env.example", () => {
 			JWT_SECRET: SECRETO_VALIDO,
 			LOG_LEVEL: "",
 			ENABLE_API_DOCS: "",
-			ALLOW_PUBLIC_REGISTER: "",
 			STORAGE_DRIVER: "",
 			S3_BUCKET: "",
 			S3_ENDPOINT: "",
@@ -165,7 +164,6 @@ describe("EnvSchema · valores vacíos de .env.example", () => {
 			expect(result.data.STORAGE_DRIVER).toBe("local");
 			expect(result.data.S3_REGION).toBeUndefined();
 			expect(result.data.ENABLE_API_DOCS).toBeUndefined();
-			expect(result.data.ALLOW_PUBLIC_REGISTER).toBe(false);
 			expect(result.data.SMTP_PORT).toBe(587);
 			expect(result.data.APP_URL).toBe("http://localhost:5173");
 		}

@@ -65,14 +65,6 @@ export const EnvSchema = z
 					value === undefined ? undefined : value === "true",
 				),
 		),
-		// Registro público (POST /api/auth/register). Por defecto cerrado: los usuarios los crea un admin.
-		ALLOW_PUBLIC_REGISTER: z.preprocess(
-			(v) => (v === "" ? undefined : v),
-			z
-				.enum(["true", "false"])
-				.default("false")
-				.transform((value) => value === "true"),
-		),
 		// Dónde se guardan las imágenes subidas: disco local o un bucket compatible con S3 (S3, R2, MinIO)
 		STORAGE_DRIVER: z.preprocess(
 			(v) => (v === "" ? undefined : v),
@@ -210,7 +202,6 @@ const envPrev = {
 	TRUST_PROXY: process.env.TRUST_PROXY,
 	BODY_MAX_SIZE: process.env.BODY_MAX_SIZE,
 	ENABLE_API_DOCS: emptyToUndefined(process.env.ENABLE_API_DOCS),
-	ALLOW_PUBLIC_REGISTER: emptyToUndefined(process.env.ALLOW_PUBLIC_REGISTER),
 	LOG_LEVEL: emptyToUndefined(process.env.LOG_LEVEL),
 	STORAGE_DRIVER: emptyToUndefined(process.env.STORAGE_DRIVER),
 	S3_BUCKET: emptyToUndefined(process.env.S3_BUCKET),

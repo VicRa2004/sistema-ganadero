@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type { PropietarioDetalleOutputDto } from "../../application/dtos/PropietarioDto";
 import type { PropietarioDetalleQuery } from "../../application/queries/PropietarioDetalleQuery";
 
@@ -10,15 +10,15 @@ export class PrismaPropietarioDetalleQuery implements PropietarioDetalleQuery {
 		id: number,
 		actor: Actor,
 	): Promise<PropietarioDetalleOutputDto | null> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const record = await prisma.propietario.findFirst({
 			where: {
 				id,
-				...(usuarioId !== undefined && { usuarioId }),
+				organizacionId,
 			},
 			include: {
 				ganados: {
-					where: { deletedAt: null },
+					where: { deletedAt: null, organizacionId },
 					include: {
 						terreno: true,
 					},

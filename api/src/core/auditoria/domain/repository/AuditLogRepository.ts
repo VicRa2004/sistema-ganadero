@@ -2,6 +2,8 @@ import type { Pagination } from "@/core/shared/domain/Pagination";
 
 export interface NuevoAuditLog {
 	usuarioId: number;
+	/** Rancho activo; null en operaciones de plataforma o de la propia cuenta. */
+	organizacionId: number | null;
 	metodo: string;
 	ruta: string;
 	estado: number;
@@ -9,7 +11,8 @@ export interface NuevoAuditLog {
 	requestId: string | null;
 }
 
-export interface AuditLogRegistro extends Omit<NuevoAuditLog, "usuarioId"> {
+export interface AuditLogRegistro
+	extends Omit<NuevoAuditLog, "usuarioId" | "organizacionId"> {
 	id: number;
 	fecha: Date;
 	usuario: { id: number; nombre: string; email: string } | null;
@@ -18,6 +21,8 @@ export interface AuditLogRegistro extends Omit<NuevoAuditLog, "usuarioId"> {
 export interface AuditLogFilters {
 	page: number;
 	limit: number;
+	/** undefined = todos los ranchos (ADMIN de la plataforma). */
+	organizacionId: number | undefined;
 	usuarioId?: number;
 	metodo?: string;
 	ruta?: string;
@@ -40,5 +45,5 @@ export interface UsoUsuario {
 export interface AuditLogRepository {
 	registrar(entrada: NuevoAuditLog): Promise<void>;
 	listar(filters: AuditLogFilters): Promise<Pagination<AuditLogRegistro>>;
-	usoPorUsuario(desde: Date): Promise<UsoUsuario[]>;
+	usoPorUsuario(desde: Date, organizacionId?: number): Promise<UsoUsuario[]>;
 }

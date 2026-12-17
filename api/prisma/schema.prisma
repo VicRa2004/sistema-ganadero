@@ -35,6 +35,8 @@ model User {
   refreshTokens     RefreshToken[]
   tokensEmail       TokenEmail[]
   codigosRecuperacion CodigoRecuperacion[]
+  membresias        Miembro[]
+  invitacionesCreadas Invitacion[]
   terrenos          Terreno[]
   veterinarios      Veterinario[]
   insumos           Insumo[]
@@ -189,7 +191,76 @@ model CodigoRecuperacion {
 }
 
 // ─────────────────────────────────────────────
-//  4. Enums de Negocio
+//  4. Ranchos (organizaciones), miembros e invitaciones
+// ─────────────────────────────────────────────
+
+enum RolMiembro {
+  DUENO
+  ADMIN
+  MIEMBRO
+}
+
+/// Rancho: dueño de todos los datos de negocio. Los `usuarioId` de esos datos solo dicen quién los creó.
+model Organizacion {
+  id        Int       @id @default(autoincrement()) @map("org_id")
+  nombre    String    @map("org_nombre") @db.VarChar(150)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  miembros         Miembro[]
+  invitaciones     Invitacion[]
+  terrenos         Terreno[]
+  ganados          Ganado[]
+  propietarios     Propietario[]
+  veterinarios     Veterinario[]
+  insumos          Insumo[]
+  planesSanitarios PlanSanitario[]
+  transacciones    Transaccion[]
+  gastos           Gasto[]
+  lotes            Lote[]
+  raciones         RacionAlimentacion[]
+  notificaciones   Notificacion[]
+  auditLogs        AuditLog[]
+
+  @@map("organizacion")
+}
+
+/// Una fila por cuenta y rancho. Borrarla corta el acceso: se consulta en cada petición.
+model Miembro {
+  organizacionId Int        @map("mie_fkorganizacion")
+  usuarioId      Int        @map("mie_fkusuario")
+  rol            RolMiembro @default(MIEMBRO) @map("mie_rol")
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  usuario      User         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@id([organizacionId, usuarioId])
+  @@index([usuarioId])
+  @@map("miembro")
+}
+
+/// Invitación de un solo uso ligada a un correo (se guarda solo el hash SHA-256 del token)
+model Invitacion {
+  id             Int        @id @default(autoincrement()) @map("inv_id")
+  organizacionId Int        @map("inv_fkorganizacion")
+  email          String     @map("inv_email") @db.VarChar(128)
+  rol            RolMiembro @map("inv_rol")
+  tokenHash      String     @unique @map("inv_token_hash") @db.VarChar(64)
+  expiraEn       DateTime   @map("inv_expira_en")
+  usadaEn        DateTime?  @map("inv_usada_en")
+  creadaPorId    Int        @map("inv_fkusuario")
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  creadaPor    User         @relation(fields: [creadaPorId], references: [id], onDelete: Cascade)
+
+  @@index([organizacionId, email])
+  @@map("invitacion")
+}
+
+// ─────────────────────────────────────────────
+//  5. Enums de Negocio
 // ─────────────────────────────────────────────
 
 enum TipoInsumo {
@@ -263,7 +334,7 @@ enum ResultadoDiagnostico {
 }
 
 // ─────────────────────────────────────────────
-//  5. Tablas de Negocio
+//  6. Tablas de Negocio
 // ─────────────────────────────────────────────
 
 model Raza {
@@ -287,14 +358,16 @@ model Propietario {
   correo      String?   @map("prop_correo") @db.VarChar(128)
   imagenMarca String?   @map("prop_imagen_marca") @db.VarChar(255)
   usuarioId   Int       @map("prop_fkusuario")
+  organizacionId Int @map("prop_fkorganizacion")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime? @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   ganados Ganado[]
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@map("propietario")
 }
 
@@ -307,11 +380,13 @@ model Terreno {
   imagenTerreno      String?   @map("terr_imagen") @db.VarChar(255)
   poligono           Json?     @map("terr_poligono") // GeoJSON Polygon [lng, lat]
   usuarioId          Int       @map("terr_fkusuario")
+  organizacionId Int @map("terr_fkorganizacion")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime? @updatedAt @map("updated_at")
   deletedAt          DateTime? @map("deleted_at")
 
-  usuario            User            @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario            User            @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   ganados            Ganado[]
   planesSanitarios   PlanSanitario[]
   gastos             Gasto[]
@@ -322,7 +397,7 @@ model Terreno {
   trasladosOrigen    HistorialTraslado[] @relation("Traslado_Origen")
   trasladosDestino   HistorialTraslado[] @relation("Traslado_Destino")
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@map("terreno")
 }
 
@@ -340,11 +415,12 @@ model MotivoBaja {
 
 model Ganado {
   id              Int        @id @default(autoincrement()) @map("gan_id")
-  identificador   String     @map("gan_identificador") @db.VarChar(50) // único entre activos: índice parcial en SQL
+  identificador   String     @map("gan_identificador") @db.VarChar(50) // único por rancho entre activos: índice parcial en SQL
   peso            Float      @map("gan_peso")
   fechaNacimiento DateTime   @map("gan_fecha_nacimiento") @db.Date
   sexo            SexoGanado @map("gan_sexo")
   imagenGanado    String?    @map("gan_imagen") @db.VarChar(255)
+  organizacionId  Int        @map("gan_fkorganizacion") // siempre el del terreno
   razaId          Int        @map("gan_fkraza")
   terrenoId       Int        @map("gan_fkterreno")
   propietarioId   Int        @map("gan_fkpropietario")
@@ -358,6 +434,7 @@ model Ganado {
   updatedAt       DateTime?  @updatedAt @map("updated_at")
   deletedAt       DateTime?  @map("deleted_at")
 
+  organizacion           Organizacion          @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   raza                   Raza                  @relation(fields: [razaId], references: [id], onDelete: Restrict)
   terreno                Terreno               @relation(fields: [terrenoId], references: [id], onDelete: Restrict)
   propietario            Propietario           @relation(fields: [propietarioId], references: [id], onDelete: Restrict)
@@ -379,6 +456,7 @@ model Ganado {
   traslados              HistorialTraslado[]
   fotos                  FotoGanado[]
 
+  @@index([organizacionId])
   @@index([terrenoId])
   @@index([razaId])
   @@index([propietarioId])
@@ -444,11 +522,13 @@ model Insumo {
   periodoRetiroDias Int        @default(0) @map("ins_periodo_retiro_dias")
   costoUnitario     Decimal    @default(0) @map("ins_costo_unitario") @db.Decimal(12, 2)
   usuarioId         Int        @map("ins_fkusuario")
+  organizacionId Int @map("ins_fkorganizacion")
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime?  @updatedAt @map("updated_at")
   deletedAt         DateTime?  @map("deleted_at")
 
-  usuario             User                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario             User                 @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   sesionesSanitarias  SesionSanitaria[]
   tratamientosMedicos TratamientoMedico[]
   planesSanitarios    PlanSanitario[]
@@ -456,7 +536,7 @@ model Insumo {
   raciones            RacionAlimentacion[]
   suministros         SuministroRacion[]
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@index([tipo])
   @@index([fechaCaducidad])
   @@index([deletedAt])
@@ -573,24 +653,26 @@ model Veterinario {
   id                Int       @id @default(autoincrement()) @map("vet_id")
   nombre            String    @map("vet_nombre") @db.VarChar(255)
   telefono          String    @map("vet_telefono") @db.VarChar(20)
-  cedulaProfesional String    @map("vet_cedula") @db.VarChar(50) // único entre activos: índice parcial en SQL
+  cedulaProfesional String    @map("vet_cedula") @db.VarChar(50) // único por rancho entre activos: índice parcial en SQL
   especialidad      String?   @map("vet_especialidad") @db.VarChar(100)
   usuarioId         Int       @map("vet_fkusuario")
+  organizacionId Int @map("vet_fkorganizacion")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime? @updatedAt @map("updated_at")
   deletedAt         DateTime? @map("deleted_at")
 
-  usuario             User                @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario             User                @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   sesionesSanitarias  SesionSanitaria[]
   tratamientosMedicos TratamientoMedico[]
   planesSanitarios    PlanSanitario[]
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@map("veterinario")
 }
 
 // ─────────────────────────────────────────────
-//  6. Planes Sanitarios, Notificaciones y Outbox
+//  7. Planes Sanitarios, Notificaciones y Outbox
 // ─────────────────────────────────────────────
 
 model PlanSanitario {
@@ -607,18 +689,20 @@ model PlanSanitario {
   proximaEjecucion DateTime  @map("pln_proxima_ejecucion")
   activo           Boolean   @default(true) @map("pln_activo")
   usuarioId        Int       @map("pln_fkusuario")
+  organizacionId Int @map("pln_fkorganizacion")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime? @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
 
-  usuario     User              @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario     User              @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   veterinario Veterinario       @relation(fields: [veterinarioId], references: [id], onDelete: Restrict)
   insumo      Insumo            @relation(fields: [insumoId], references: [id], onDelete: Restrict)
   terreno     Terreno?          @relation(fields: [terrenoId], references: [id], onDelete: SetNull)
   raza        Raza?             @relation(fields: [razaId], references: [id], onDelete: SetNull)
   sesiones    SesionSanitaria[]
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@index([activo, proximaEjecucion])
   @@map("plan_sanitario")
 }
@@ -626,6 +710,7 @@ model PlanSanitario {
 model Notificacion {
   id                 Int              @id @default(autoincrement()) @map("not_id")
   usuarioId          Int              @map("not_fkusuario")
+  organizacionId Int @map("not_fkorganizacion")
   tipo               TipoNotificacion @map("not_tipo")
   titulo             String           @map("not_titulo") @db.VarChar(200)
   cuerpo             String           @map("not_cuerpo") @db.Text
@@ -636,9 +721,10 @@ model Notificacion {
   createdAt          DateTime         @default(now()) @map("created_at")
 
   usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
 
   @@unique([usuarioId, claveDeduplicacion])
-  @@index([usuarioId, leidaAt])
+  @@index([usuarioId, organizacionId, leidaAt])
   @@index([createdAt])
   @@map("notificacion")
 }
@@ -671,7 +757,7 @@ model EventoOutbox {
 }
 
 // ─────────────────────────────────────────────
-//  7. Comercial, Costos, Kardex, Lotes y Alimentación
+//  8. Comercial, Costos, Kardex, Lotes y Alimentación
 // ─────────────────────────────────────────────
 
 model Transaccion {
@@ -685,14 +771,16 @@ model Transaccion {
   documentoAdjunto String?         @map("trn_documento_adjunto") @db.VarChar(255)
   observaciones    String?         @map("trn_observaciones") @db.Text
   usuarioId        Int             @map("trn_fkusuario")
+  organizacionId Int @map("trn_fkorganizacion")
   createdAt        DateTime        @default(now()) @map("created_at")
   updatedAt        DateTime?       @updatedAt @map("updated_at")
   deletedAt        DateTime?       @map("deleted_at")
 
-  usuario  User                @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario  User                @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   detalles TransaccionGanado[]
 
-  @@index([usuarioId, fecha])
+  @@index([organizacionId, fecha])
   @@index([tipo])
   @@index([deletedAt])
   @@map("transaccion")
@@ -725,16 +813,18 @@ model Gasto {
   loteId        Int?           @map("gas_fklote")
   observaciones String?        @map("gas_observaciones") @db.Text
   usuarioId     Int            @map("gas_fkusuario")
+  organizacionId Int @map("gas_fkorganizacion")
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime?      @updatedAt @map("updated_at")
   deletedAt     DateTime?      @map("deleted_at")
 
-  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   terreno Terreno? @relation(fields: [terrenoId], references: [id], onDelete: SetNull)
   ganado  Ganado?  @relation(fields: [ganadoId], references: [id], onDelete: Restrict)
   lote    Lote?    @relation(fields: [loteId], references: [id], onDelete: SetNull)
 
-  @@index([usuarioId, fecha])
+  @@index([organizacionId, fecha])
   @@index([categoria])
   @@index([terrenoId])
   @@index([ganadoId])
@@ -764,7 +854,7 @@ model MovimientoInsumo {
   ganado  Ganado?  @relation(fields: [ganadoId], references: [id], onDelete: SetNull)
   terreno Terreno? @relation(fields: [terrenoId], references: [id], onDelete: SetNull)
   lote    Lote?    @relation(fields: [loteId], references: [id], onDelete: SetNull)
-  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
 
   @@index([insumoId, fecha])
   @@index([usuarioId, tipo, fecha])
@@ -783,11 +873,13 @@ model Lote {
   terrenoId   Int?          @map("lot_fkterreno")
   activo      Boolean       @default(true) @map("lot_activo")
   usuarioId   Int           @map("lot_fkusuario")
+  organizacionId Int @map("lot_fkorganizacion")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime?     @updatedAt @map("updated_at")
   deletedAt   DateTime?     @map("deleted_at")
 
-  usuario           User                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario           User                 @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   terreno           Terreno?             @relation(fields: [terrenoId], references: [id], onDelete: SetNull)
   miembros          LoteGanado[]
   gastos            Gasto[]
@@ -795,7 +887,7 @@ model Lote {
   suministros       SuministroRacion[]
   movimientosInsumo MovimientoInsumo[]
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@index([terrenoId])
   @@index([proposito])
   @@index([deletedAt])
@@ -826,17 +918,19 @@ model RacionAlimentacion {
   activo                  Boolean   @default(true) @map("rac_activo")
   observaciones           String?   @map("rac_observaciones") @db.Text
   usuarioId               Int       @map("rac_fkusuario")
+  organizacionId Int @map("rac_fkorganizacion")
   createdAt               DateTime  @default(now()) @map("created_at")
   updatedAt               DateTime? @updatedAt @map("updated_at")
   deletedAt               DateTime? @map("deleted_at")
 
-  usuario     User               @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario     User               @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
   insumo      Insumo             @relation(fields: [insumoId], references: [id], onDelete: Restrict)
   terreno     Terreno?           @relation(fields: [terrenoId], references: [id], onDelete: SetNull)
   lote        Lote?              @relation(fields: [loteId], references: [id], onDelete: SetNull)
   suministros SuministroRacion[]
 
-  @@index([usuarioId])
+  @@index([organizacionId])
   @@index([insumoId])
   @@index([terrenoId])
   @@index([loteId])
@@ -863,7 +957,7 @@ model SuministroRacion {
   insumo  Insumo             @relation(fields: [insumoId], references: [id], onDelete: Restrict)
   terreno Terreno?           @relation(fields: [terrenoId], references: [id], onDelete: SetNull)
   lote    Lote?              @relation(fields: [loteId], references: [id], onDelete: SetNull)
-  usuario User               @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario User               @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
 
   @@index([racionId, fecha])
   @@index([insumoId])
@@ -878,6 +972,8 @@ model SuministroRacion {
 model AuditLog {
   id        Int      @id @default(autoincrement()) @map("aud_id")
   usuarioId Int?     @map("aud_fkusuario")
+  /// Rancho activo de la petición; null en operaciones de plataforma o de la propia cuenta
+  organizacionId Int? @map("aud_fkorganizacion")
   metodo    String   @map("aud_metodo") @db.VarChar(10)
   ruta      String   @map("aud_ruta") @db.VarChar(255)
   estado    Int      @map("aud_estado")
@@ -887,8 +983,10 @@ model AuditLog {
 
   // El registro sobrevive al usuario
   usuario User? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  organizacion Organizacion? @relation(fields: [organizacionId], references: [id], onDelete: SetNull)
 
   @@index([fecha])
   @@index([usuarioId, fecha])
+  @@index([organizacionId, fecha])
   @@map("audit_log")
 }

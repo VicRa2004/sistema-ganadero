@@ -15,6 +15,7 @@ export class Gasto extends Entity {
 		private loteId: number | null,
 		private observaciones: string | null,
 		private readonly usuarioId: number,
+		private readonly organizacionId: number,
 		private readonly terrenoNombre: string | null = null,
 		private readonly ganadoIdentificador: string | null = null,
 		private readonly loteNombre: string | null = null,
@@ -32,6 +33,7 @@ export class Gasto extends Entity {
 		loteId?: number | null;
 		observaciones?: string | null;
 		usuarioId: number;
+		organizacionId: number;
 	}): Gasto {
 		if (!params.concepto?.trim()) {
 			throw new ValidationError("El concepto del gasto es obligatorio");
@@ -53,6 +55,7 @@ export class Gasto extends Entity {
 			params.loteId ?? null,
 			params.observaciones?.trim() ? params.observaciones.trim() : null,
 			params.usuarioId,
+			params.organizacionId,
 		);
 	}
 
@@ -67,6 +70,7 @@ export class Gasto extends Entity {
 		loteId: number | null;
 		observaciones: string | null;
 		usuarioId: number;
+		organizacionId: number;
 		terrenoNombre?: string | null;
 		ganadoIdentificador?: string | null;
 		loteNombre?: string | null;
@@ -82,6 +86,7 @@ export class Gasto extends Entity {
 			params.loteId,
 			params.observaciones,
 			params.usuarioId,
+			params.organizacionId,
 			params.terrenoNombre ?? null,
 			params.ganadoIdentificador ?? null,
 			params.loteNombre ?? null,
@@ -114,6 +119,10 @@ export class Gasto extends Entity {
 	}
 	public getUsuarioId(): number {
 		return this.usuarioId;
+	}
+
+	public getOrganizacionId(): number {
+		return this.organizacionId;
 	}
 	public getTerrenoNombre(): string | null {
 		return this.terrenoNombre;

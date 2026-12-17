@@ -24,7 +24,7 @@ import { TrasladoMasivoLoteUseCase } from "./TrasladoMasivoLoteUseCase";
 import { VacunacionMasivaLoteUseCase } from "./VacunacionMasivaLoteUseCase";
 
 describe("Casos de uso de Lote y operaciones masivas", () => {
-	const actor: Actor = { id: 1, role: "USER" };
+	const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 	const txRunner: TransactionRunner = {
 		run: async <T>(fn: () => Promise<T>) => fn(),
 	};
@@ -46,6 +46,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 			terrenoId: 3,
 			activo: true,
 			usuarioId: 1,
+			organizacionId: 101,
 			cantidadAnimales: 2,
 		});
 		ganado1 = Ganado.reconstitute(
@@ -58,6 +59,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 			1,
 			3,
 			1,
+			101,
 			null,
 			null,
 			null,
@@ -73,6 +75,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 			1,
 			3,
 			1,
+			101,
 			null,
 			null,
 			null,
@@ -99,6 +102,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 							terrenoId: l.getTerrenoId(),
 							activo: l.esActivo(),
 							usuarioId: l.getUsuarioId(),
+							organizacionId: l.getOrganizacionId(),
 						})
 					: l;
 				lotesById.set(persisted.getId(), persisted);
@@ -124,7 +128,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 				id === 101 ? ganado1 : ganado2,
 			),
 			obtenerTerreno: mock(async (id: number) =>
-				Terreno.reconstitute(id, "Potrero B", "Sur", 10, 5, null, 1),
+				Terreno.reconstitute(id, "Potrero B", "Sur", 10, 5, null, 1, 101),
 			),
 		} as unknown as GanadoAccessService;
 
@@ -209,6 +213,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 			"LOT-VAC",
 			new Date("2028-01-01"),
 			1,
+			101,
 			0,
 			15,
 		);
@@ -224,6 +229,7 @@ describe("Casos de uso de Lote y operaciones masivas", () => {
 					"LOT-VAC",
 					new Date("2028-01-01"),
 					1,
+					101,
 					0,
 					15,
 				),

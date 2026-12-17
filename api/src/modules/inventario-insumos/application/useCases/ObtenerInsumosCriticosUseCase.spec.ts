@@ -22,6 +22,7 @@ describe("ObtenerInsumosCriticosUseCase", () => {
 			"LOT-X",
 			new Date("2027-01-01"),
 			1,
+			101,
 		);
 		repository = {
 			findById: mock(() => Promise.resolve(null)),
@@ -36,7 +37,7 @@ describe("ObtenerInsumosCriticosUseCase", () => {
 	});
 
 	it("debe retornar la lista de insumos con stock igual o inferior al stock mínimo", async () => {
-		const actor = { id: 1, role: "USER" };
+		const actor = { id: 1, role: "USER", organizacionId: 101 };
 		const result = await useCase.run(actor);
 
 		expect(repository.findCriticos).toHaveBeenCalledWith(actor);

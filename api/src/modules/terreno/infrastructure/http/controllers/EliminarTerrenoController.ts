@@ -18,9 +18,8 @@ export class EliminarTerrenoController extends BaseController {
 		return this.executeSafely(c, async () => {
 			const idParam = c.req.param("id");
 			const { id } = validate(terrenoIdSchema, { id: idParam });
-			const user = c.get("user");
 
-			await this.eliminarTerrenoUseCase.run(id, user.id, user.role);
+			await this.eliminarTerrenoUseCase.run(id, this.getActor(c));
 			return this.ok(c, { success: true });
 		});
 	};

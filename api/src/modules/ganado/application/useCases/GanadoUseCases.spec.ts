@@ -7,7 +7,7 @@ import { DarDeBajaGanadoUseCase } from "./DarDeBajaGanadoUseCase";
 import { RegistrarGanadoUseCase } from "./RegistrarGanadoUseCase";
 import { TrasladarGanadoUseCase } from "./TrasladarGanadoUseCase";
 
-const actor: Actor = { id: 1, role: "USER" };
+const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 const mapper = new GanadoMapper();
 
 const ganadoRepository = {
@@ -28,7 +28,7 @@ const linajeService = {
 };
 
 const terreno = (capacidad: number) =>
-	Terreno.reconstitute(5, "Potrero", "Norte", 10, capacidad, null, 1);
+	Terreno.reconstitute(5, "Potrero", "Norte", 10, capacidad, null, 1, 101);
 
 const vaca = (fechaBaja: Date | null = null) =>
 	Ganado.reconstitute(
@@ -41,6 +41,7 @@ const vaca = (fechaBaja: Date | null = null) =>
 		1,
 		2,
 		3,
+		101,
 		null,
 		null,
 		fechaBaja,

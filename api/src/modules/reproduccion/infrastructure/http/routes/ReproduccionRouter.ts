@@ -30,7 +30,7 @@ export class ReproduccionRouter {
 	}
 
 	private initRoutes() {
-		this.router.use(this.authMiddleware.handle);
+		this.router.use(this.authMiddleware.handleRancho);
 
 		this.router.get(
 			"/indicadores",

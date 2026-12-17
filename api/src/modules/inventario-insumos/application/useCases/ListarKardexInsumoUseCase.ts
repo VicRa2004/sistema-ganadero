@@ -35,7 +35,7 @@ export class ListarKardexInsumoUseCase {
 		}
 		assertPuedeAcceder(
 			actor,
-			insumo.getUsuarioId(),
+			insumo.getOrganizacionId(),
 			"No tienes permiso para consultar el kardex de este insumo",
 		);
 

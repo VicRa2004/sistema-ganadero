@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+import type { Actor } from "@/core/shared/domain/Actor";
 import { Veterinario } from "../../domain/Veterinario";
 import { VeterinarioDuplicateCedulaError } from "../../domain/error/VeterinarioDuplicateCedulaError";
 import type { VeterinarioRepository } from "../../domain/repository/VeterinarioRepository";
@@ -19,8 +20,12 @@ export class RegistrarVeterinarioUseCase {
 
 	public async run(
 		dto: RegistrarVeterinarioInputDto,
+		actor: Actor,
 	): Promise<VeterinarioOutputDto> {
-		const existing = await this.repository.findByCedula(dto.cedulaProfesional);
+		const existing = await this.repository.findByCedula(
+			dto.cedulaProfesional,
+			actor.organizacionId,
+		);
 		if (existing) {
 			throw new VeterinarioDuplicateCedulaError(dto.cedulaProfesional);
 		}
@@ -29,7 +34,8 @@ export class RegistrarVeterinarioUseCase {
 			dto.nombre,
 			dto.telefono,
 			dto.cedulaProfesional,
-			dto.usuarioId,
+			actor.id,
+			actor.organizacionId,
 			dto.especialidad ?? null,
 		);
 

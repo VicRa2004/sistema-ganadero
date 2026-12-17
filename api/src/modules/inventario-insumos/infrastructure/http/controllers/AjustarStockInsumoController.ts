@@ -22,12 +22,8 @@ export class AjustarStockInsumoController extends BaseController {
 			const { id } = validate(insumoIdSchema, { id: c.req.param("id") });
 			const body = await c.req.json();
 			const dto = validate(ajustarStockInsumoSchema, body);
-			const user = c.get("user");
 
-			const result = await this.useCase.run(id, dto, {
-				id: user.id,
-				role: user.role,
-			});
+			const result = await this.useCase.run(id, dto, this.getActor(c));
 			return this.ok(c, result);
 		});
 	};

@@ -27,7 +27,7 @@ import { RegistrarGastoUseCase } from "./RegistrarGastoUseCase";
 import { RegistrarVentaGanadoUseCase } from "./RegistrarVentaGanadoUseCase";
 
 describe("Casos de uso de Comercial y Costos", () => {
-	const actor: Actor = { id: 1, role: "USER" };
+	const actor: Actor = { id: 1, role: "USER", organizacionId: 101 };
 	const txRunner: TransactionRunner = {
 		run: async <T>(fn: () => Promise<T>) => fn(),
 	};
@@ -52,6 +52,7 @@ describe("Casos de uso de Comercial y Costos", () => {
 			1,
 			2,
 			1,
+			101,
 			null,
 			null,
 			null,
@@ -71,6 +72,7 @@ describe("Casos de uso de Comercial y Costos", () => {
 					documentoAdjunto: tr.getDocumentoAdjunto(),
 					observaciones: tr.getObservaciones(),
 					usuarioId: tr.getUsuarioId(),
+					organizacionId: tr.getOrganizacionId(),
 					detalles: tr.getDetalles(),
 				}),
 			),
@@ -97,6 +99,7 @@ describe("Casos de uso de Comercial y Costos", () => {
 					loteId: g.getLoteId(),
 					observaciones: g.getObservaciones(),
 					usuarioId: g.getUsuarioId(),
+					organizacionId: g.getOrganizacionId(),
 				}),
 			),
 			findById: mock(async () => null),
@@ -123,6 +126,7 @@ describe("Casos de uso de Comercial y Costos", () => {
 							g.getRazaId(),
 							g.getTerrenoId(),
 							g.getPropietarioId(),
+							101,
 							null,
 							null,
 							null,
@@ -306,6 +310,7 @@ describe("Casos de uso de Comercial y Costos", () => {
 			documentoAdjunto: null,
 			observaciones: "Todo en orden",
 			usuarioId: 1,
+			organizacionId: 101,
 			detalles: [
 				TransaccionGanado.create({
 					ganadoId: 50,

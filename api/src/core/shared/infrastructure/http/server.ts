@@ -46,6 +46,7 @@ import { AlimentacionRouter } from "@/modules/alimentacion/infrastructure/http/r
 import { ComercialRouter } from "@/modules/comercial/infrastructure/http/routes/ComercialRouter";
 import { AuditoriaRouter } from "@/core/auditoria/infrastructure/http/routes/AuditoriaRouter";
 import { AuditMiddleware } from "@/core/auditoria/infrastructure/http/middlewares/AuditMiddleware";
+import { OrganizacionRouter } from "@/core/organizacion/infrastructure/http/routes/OrganizacionRouter";
 import { PapeleraRouter } from "@/core/papelera/infrastructure/http/routes/PapeleraRouter";
 
 const app = new Hono();
@@ -160,6 +161,7 @@ const alimentacionRouter = container.resolve(AlimentacionRouter);
 const comercialRouter = container.resolve(ComercialRouter);
 const auditoriaRouter = container.resolve(AuditoriaRouter);
 const papeleraRouter = container.resolve(PapeleraRouter);
+const organizacionRouter = container.resolve(OrganizacionRouter);
 
 // 4. Registro de rutas
 // En Hono se usa .route() en lugar de .use() para anidar otros routers
@@ -183,6 +185,7 @@ app.route("/api/alimentacion", alimentacionRouter.router);
 app.route("/api/comercial", comercialRouter.router);
 app.route("/api/auditoria", auditoriaRouter.router);
 app.route("/api/papelera", papeleraRouter.router);
+app.route("/api/organizaciones", organizacionRouter.router);
 
 // 5. Servir Frontend (Vite SPA) en producción
 const distPath = existsSync(path.resolve(process.cwd(), "web/dist"))

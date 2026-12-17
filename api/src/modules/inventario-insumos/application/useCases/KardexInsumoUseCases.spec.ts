@@ -35,6 +35,7 @@ describe("Kardex de Insumo (Abastecer, Consumir, Ajustar, Listar)", () => {
 			"LOT-MAIZ",
 			new Date("2028-01-01"),
 			1,
+			101,
 			0,
 			costoActual,
 		);
@@ -120,8 +121,7 @@ describe("Kardex de Insumo (Abastecer, Consumir, Ajustar, Listar)", () => {
 		const res = await uc.run(
 			10,
 			{ cantidad: 100, costoUnitario: 20, motivo: "Compra mensual" },
-			1,
-			"USER",
+			{ id: 1, role: "USER", organizacionId: 101 },
 		);
 		expect(res.stock).toBe(200);
 		expect(res.costoUnitario).toBe(15);
@@ -141,8 +141,7 @@ describe("Kardex de Insumo (Abastecer, Consumir, Ajustar, Listar)", () => {
 		const res = await uc.run(
 			10,
 			{ cantidad: 25, motivo: "Uso diario" },
-			1,
-			"USER",
+			{ id: 1, role: "USER", organizacionId: 101 },
 		);
 		expect(res.stock).toBe(75);
 		expect(registrados[0]?.getTipo()).toBe("SALIDA");
@@ -157,20 +156,24 @@ describe("Kardex de Insumo (Abastecer, Consumir, Ajustar, Listar)", () => {
 			new InsumoMapper(),
 		);
 		await expect(
-			uc.run(10, { cantidadDelta: 0, motivo: "Nulo" }, { id: 1, role: "USER" }),
+			uc.run(
+				10,
+				{ cantidadDelta: 0, motivo: "Nulo" },
+				{ id: 1, role: "USER", organizacionId: 101 },
+			),
 		).rejects.toThrow(ValidationError);
 		await expect(
 			uc.run(
 				10,
 				{ cantidadDelta: -150, motivo: "Merma" },
-				{ id: 1, role: "USER" },
+				{ id: 1, role: "USER", organizacionId: 101 },
 			),
 		).rejects.toThrow(InsumoStockInsuficienteError);
 
 		const ajustado = await uc.run(
 			10,
 			{ cantidadDelta: -10, motivo: "Conteo físico" },
-			{ id: 1, role: "USER" },
+			{ id: 1, role: "USER", organizacionId: 101 },
 		);
 		expect(ajustado.stock).toBe(90);
 		expect(registrados[0]?.getTipo()).toBe("AJUSTE");
@@ -204,7 +207,7 @@ describe("Kardex de Insumo (Abastecer, Consumir, Ajustar, Listar)", () => {
 		const res = await uc.run(
 			10,
 			{ page: 1, limit: 20 },
-			{ id: 1, role: "USER" },
+			{ id: 1, role: "USER", organizacionId: 101 },
 		);
 		expect(res.stockActual).toBe(100);
 		expect(res.sumaKardex).toBe(100);

@@ -1,6 +1,6 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@/core/config/prisma";
-import { type Actor, usuarioIdDeFiltro } from "@/core/shared/domain/Actor";
+import type { Actor } from "@/core/shared/domain/Actor";
 import type {
 	GanadoDetalleQuery,
 	RetiroVigenteInfo,
@@ -152,11 +152,11 @@ export class PrismaGanadoDetalleQuery implements GanadoDetalleQuery {
 		id: number,
 		actor: Actor,
 	): Promise<GanadoDetalleOutputDto | null> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const record = await prisma.ganado.findFirst({
 			where: {
 				id,
-				...(usuarioId !== undefined && { terreno: { usuarioId } }),
+				organizacionId,
 			},
 			include: this.includeRelaciones,
 		});
@@ -173,11 +173,11 @@ export class PrismaGanadoDetalleQuery implements GanadoDetalleQuery {
 		identificador: string,
 		actor: Actor,
 	): Promise<GanadoDetalleOutputDto | null> {
-		const usuarioId = usuarioIdDeFiltro(actor);
+		const { organizacionId } = actor;
 		const record = await prisma.ganado.findFirst({
 			where: {
 				identificador,
-				...(usuarioId !== undefined && { terreno: { usuarioId } }),
+				organizacionId,
 			},
 			include: this.includeRelaciones,
 		});
@@ -195,9 +195,8 @@ export class PrismaGanadoDetalleQuery implements GanadoDetalleQuery {
 		generaciones: number,
 		actor: Actor,
 	): Promise<GenealogiaOutputDto | null> {
-		const usuarioId = usuarioIdDeFiltro(actor);
-		const filtroPropiedad =
-			usuarioId !== undefined ? { terreno: { usuarioId } } : {};
+		const { organizacionId } = actor;
+		const filtroPropiedad = { organizacionId };
 
 		type NodoDb = {
 			id: number;

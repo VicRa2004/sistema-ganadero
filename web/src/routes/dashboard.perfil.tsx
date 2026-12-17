@@ -48,10 +48,12 @@ const perfilSchema = z.object({
 
 function PerfilComponent() {
 	const user = useAuthStore((state) => state.user);
+	// Los avisos son de cada rancho: sin ninguno no hay preferencias que mostrar
+	const conRancho = useAuthStore((state) => state.organizacionId !== null);
 	const { mutate: cambiar, isPending } = useCambiarPassword();
 	const actualizarPerfil = useActualizarPerfil();
 	const { data: prefsRemotas, isLoading: isLoadingPrefs } =
-		useObtenerPreferenciasNotificacion();
+		useObtenerPreferenciasNotificacion(conRancho);
 	const actualizarPrefs = useActualizarPreferenciasNotificacion();
 	const [prefsLocales, setPrefsLocales] = useState<
 		PreferenciaNotificacionDto[]
@@ -113,10 +115,12 @@ function PerfilComponent() {
 						<KeyRound />
 						Seguridad
 					</TabsTrigger>
-					<TabsTrigger value="notificaciones" className="cursor-pointer">
-						<Bell />
-						Notificaciones
-					</TabsTrigger>
+					{conRancho && (
+						<TabsTrigger value="notificaciones" className="cursor-pointer">
+							<Bell />
+							Notificaciones
+						</TabsTrigger>
+					)}
 				</TabsList>
 
 				<TabsContent value="cuenta" className="pt-4">

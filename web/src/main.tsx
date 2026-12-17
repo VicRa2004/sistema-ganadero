@@ -12,6 +12,11 @@ import { NotFound, RouteError } from "@/components/RouteError";
 import { useTheme } from "@/lib/useTheme";
 import { useAuthStore } from "@/modules/auth/store/authStore";
 import { restoreSession } from "@/modules/auth/services/restoreSession";
+import {
+	asegurarRancho,
+	CACHE_API,
+	olvidarDatosDelRancho,
+} from "@/modules/organizacion/services/ranchoActivo";
 import "./index.css";
 
 // Importar el árbol de rutas auto-generado por el compilador de TanStack Router
@@ -39,9 +44,6 @@ const router = createRouter({
 	},
 });
 
-// Debe coincidir con public/sw.js
-const CACHE_API = "ganadero-api";
-
 // Al perder el access token (refresh fallido, logout) se limpia la caché y se va a /login
 useAuthStore.subscribe((state, prev) => {
 	if (prev.accessToken && !state.accessToken) {
@@ -52,6 +54,16 @@ useAuthStore.subscribe((state, prev) => {
 	}
 	if ((!prev.accessToken || !prev.user) && state.accessToken && state.user) {
 		sincronizarCola(api);
+	}
+	// Cambio de rancho, o pérdida del acceso (null): fuera los datos del anterior
+	if (
+		state.accessToken &&
+		prev.organizacionId !== null &&
+		state.organizacionId !== prev.organizacionId
+	) {
+		olvidarDatosDelRancho(queryClient);
+		router.navigate({ to: "/dashboard" });
+		if (state.organizacionId === null) asegurarRancho(queryClient, true);
 	}
 });
 

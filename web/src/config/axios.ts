@@ -1,5 +1,9 @@
 import axios from "axios";
-import { encolar, RESPUESTA_ENCOLADA } from "@/config/colaOffline";
+import {
+	CABECERA_RANCHO,
+	encolar,
+	RESPUESTA_ENCOLADA,
+} from "@/config/colaOffline";
 import { reportarErrorApi } from "@/config/monitoreo";
 import { useAuthStore } from "@/modules/auth/store/authStore";
 
@@ -13,13 +17,17 @@ export const api = axios.create({
 	},
 });
 
-// Interceptor para inyectar el token de autenticación en cada petición
+// Interceptor para inyectar el token y el rancho activo en cada petición
 api.interceptors.request.use(
 	(config) => {
 		// Obtener el accessToken directamente del estado en memoria de Zustand
-		const token = useAuthStore.getState().accessToken;
+		const { accessToken: token, organizacionId } = useAuthStore.getState();
 		if (token && config.headers) {
 			config.headers.Authorization = `Bearer ${token}`;
+		}
+		// Un reintento o un pendiente offline conserva el rancho con el que se creó
+		if (organizacionId !== null && !config.headers.has(CABECERA_RANCHO)) {
+			config.headers.set(CABECERA_RANCHO, String(organizacionId));
 		}
 		return config;
 	},
@@ -63,6 +71,15 @@ api.interceptors.response.use(
 			};
 		}
 		reportarErrorApi(error);
+
+		// Ya no es miembro del rancho activo: main.tsx vuelve a cargar sus ranchos
+		const { organizacionId, setOrganizacion } = useAuthStore.getState();
+		if (
+			error.response?.data?.error?.details?.motivo === "RANCHO" &&
+			originalRequest.headers?.[CABECERA_RANCHO] === String(organizacionId)
+		) {
+			setOrganizacion(null);
+		}
 
 		// Si falla con 401 y no se ha reintentado aún, y no es login/registro/refresh
 		if (

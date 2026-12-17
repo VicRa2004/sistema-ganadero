@@ -63,15 +63,13 @@ export const authService = {
 		await api.delete(`/auth/sesiones/${id}`);
 	},
 
-	/** Responde lo mismo exista o no el correo; la cuenta se activa al verificarlo. */
-	async register(
-		userData: Record<string, string>,
-	): Promise<{ message: string }> {
-		const { data } = await api.post<{ message: string }>(
-			"/auth/register",
-			userData,
-		);
-		return data;
+	/** Solo con invitación: el correo de la cuenta es el invitado. */
+	async register(input: {
+		token: string;
+		name: string;
+		password: string;
+	}): Promise<void> {
+		await api.post("/auth/register", input);
 	},
 
 	async verificarEmail(token: string): Promise<void> {

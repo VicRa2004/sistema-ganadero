@@ -16,6 +16,5 @@ export const loginSchema = z.object({
 
 export const registerSchema = z.object({
 	name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres."),
-	email: z.email("Introduce un correo electrónico válido."),
 	password: passwordSchema,
 });

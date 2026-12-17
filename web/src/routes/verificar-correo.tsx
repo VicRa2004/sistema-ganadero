@@ -37,12 +37,7 @@ function VerificarCorreo() {
 					</p>
 				)}
 				{isSuccess && <p>Correo verificado. Ya puedes iniciar sesión.</p>}
-				{isError && (
-					<p className="text-destructive">
-						{formatApiError(error)} Regístrate de nuevo con el mismo correo para
-						recibir otro enlace.
-					</p>
-				)}
+				{isError && <p className="text-destructive">{formatApiError(error)}</p>}
 			</div>
 			<Link to="/login" className={buttonVariants({ className: "w-full" })}>
 				Ir a iniciar sesión

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { queryKeys } from "@/lib/queryKeys";
 import { authService } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
@@ -11,6 +11,8 @@ export function useCompletarSesion() {
 	const setPermissions = useAuthStore((state) => state.setPermissions);
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	// Quien llega desde una invitación vuelve a ella para aceptarla
+	const { invitacion } = useSearch({ strict: false });
 
 	return async (response: AuthResponse) => {
 		// Guardar temporalmente el token para que el interceptor lo adjunte en /permissions
@@ -34,7 +36,11 @@ export function useCompletarSesion() {
 			queryKeys.auth.permissions(response.user.id),
 			formattedPermissions,
 		);
-		navigate({ to: "/dashboard" });
+		if (invitacion) {
+			navigate({ to: "/invitacion", search: { token: invitacion } });
+		} else {
+			navigate({ to: "/dashboard" });
+		}
 	};
 }
 

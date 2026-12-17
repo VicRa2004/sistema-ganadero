@@ -13,6 +13,9 @@ const ENCOLABLES =
 
 const CLAVE = "cola-offline";
 
+/** Rancho de cada petición; la API lo valida contra la membresía. */
+export const CABECERA_RANCHO = "X-Organizacion-Id";
+
 export const RESPUESTA_ENCOLADA = { __encoladoOffline: true } as const;
 
 export function esRespuestaEncolada(data: unknown): boolean {
@@ -27,6 +30,8 @@ export function esRespuestaEncolada(data: unknown): boolean {
 export interface PendienteOffline {
 	id: string;
 	usuarioId: number;
+	/** Rancho en el que se registró. Falta en lo guardado antes de existir los ranchos. */
+	organizacionId?: number;
 	method: string;
 	url: string;
 	data: unknown;
@@ -112,13 +117,18 @@ export function esEncolable(config: AxiosRequestConfig): boolean {
 export function encolar(
 	config: AxiosRequestConfig & { _sinCola?: boolean },
 ): boolean {
-	const usuarioId = useAuthStore.getState().user?.id;
-	if (config._sinCola || !usuarioId || !esEncolable(config)) return false;
+	const { user, organizacionId } = useAuthStore.getState();
+	const usuarioId = user?.id;
+	const rancho = Number(config.headers?.[CABECERA_RANCHO] ?? organizacionId);
+	if (config._sinCola || !usuarioId || !rancho || !esEncolable(config)) {
+		return false;
+	}
 	guardar([
 		...leerRaw(),
 		{
 			id: `${Date.now()}-${Math.random()}`,
 			usuarioId,
+			organizacionId: rancho,
 			method: "post",
 			url: config.url as string,
 			data: JSON.parse(config.data as string),
@@ -150,6 +160,10 @@ export async function sincronizarCola(api: AxiosInstance): Promise<void> {
 					method: p.method,
 					url: p.url,
 					data: p.data,
+					// El rancho que la migración creó para cada cuenta lleva su mismo id
+					headers: {
+						[CABECERA_RANCHO]: String(p.organizacionId ?? p.usuarioId),
+					},
 					_sinCola: true,
 				} as AxiosRequestConfig);
 				enviados++;

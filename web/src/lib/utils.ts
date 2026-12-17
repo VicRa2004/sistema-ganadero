@@ -18,7 +18,8 @@ export function formatApiError(error: any): string {
 	if (!data) return error?.message || "Ha ocurrido un error inesperado.";
 
 	// Si hay detalles de validación específicos (como los devueltos por z.treeifyError)
-	if (data.details) {
+	// (`motivo` es para el código, no para la persona: se muestra el mensaje)
+	if (data.details && !data.details.motivo) {
 		if (typeof data.details === "string") {
 			return data.details;
 		}

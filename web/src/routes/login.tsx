@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
+import { z } from "zod";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ALLOW_PUBLIC_REGISTER } from "@/config/features";
 import {
 	extractErrorMessages,
 	FormErrorAnnouncer,
@@ -24,6 +24,7 @@ import { loginSchema } from "@/modules/auth/schemas";
 import type { DesafioDosFactores } from "@/modules/auth/types";
 
 export const Route = createFileRoute("/login")({
+	validateSearch: z.object({ invitacion: z.string().optional() }),
 	beforeLoad: ({ context }) => {
 		if (context.auth.isAuthenticated) {
 			throw redirect({ to: "/dashboard" });
@@ -220,20 +221,6 @@ function LoginComponent() {
 										¿Olvidaste tu contraseña?
 									</Link>
 								</p>
-
-								{ALLOW_PUBLIC_REGISTER && (
-									<div className="mt-6 text-center text-sm">
-										<span className="text-muted-foreground">
-											¿No tienes cuenta?{" "}
-										</span>
-										<Link
-											to="/register"
-											className="font-medium text-primary hover:underline transition-all"
-										>
-											Regístrate aquí
-										</Link>
-									</div>
-								)}
 							</>
 						)}
 					</CardContent>

@@ -129,6 +129,20 @@ export const queryKeys = {
 			["alimentacion", "suministros", filters] as const,
 		autonomia: () => ["alimentacion", "autonomia"] as const,
 	},
+	organizaciones: {
+		mias: () => ["organizaciones", "mias"] as const,
+		todas: (filters?: unknown) =>
+			filters
+				? (["organizaciones", "todas", filters] as const)
+				: (["organizaciones", "todas"] as const),
+		invitacion: (token: string) =>
+			["organizaciones", "invitacion", token] as const,
+	},
+	miembros: {
+		all: ["miembros"] as const,
+		list: () => ["miembros", "list"] as const,
+		invitaciones: () => ["miembros", "invitaciones"] as const,
+	},
 	papelera: {
 		all: ["papelera"] as const,
 		list: (tipo: string, page: number) => ["papelera", tipo, page] as const,

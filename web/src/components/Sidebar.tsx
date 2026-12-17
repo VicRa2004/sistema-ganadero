@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { usePermissions } from "@/modules/auth/hooks/usePermissions";
+import { RanchoSelector } from "@/components/organizacion/RanchoSelector";
+import { useAccesoMenu } from "@/modules/organizacion/hooks/useAccesoMenu";
 import {
 	Sheet,
 	SheetContent,
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 import {
 	Activity,
 	Beef,
+	Building2,
 	Calendar,
 	Database,
 	Dna,
@@ -29,6 +31,7 @@ import {
 	Trash,
 	UserCheck,
 	Users,
+	UsersRound,
 	Warehouse,
 	Wheat,
 	type LucideIcon,
@@ -67,6 +70,12 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
 				resource: "",
 				href: "/dashboard/papelera",
 				icon: Trash,
+			},
+			{
+				label: "Miembros",
+				resource: "",
+				href: "/dashboard/miembros",
+				icon: UsersRound,
 			},
 		],
 	},
@@ -168,6 +177,12 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
 		hideIfNoAccess: true,
 		items: [
 			{
+				label: "Ranchos",
+				resource: "",
+				href: "/dashboard/ranchos",
+				icon: Building2,
+			},
+			{
 				label: "Usuarios",
 				resource: "users",
 				href: "/dashboard/usuarios",
@@ -267,12 +282,7 @@ interface SidebarContentProps {
 }
 
 function SidebarContent({ onNavigate }: SidebarContentProps) {
-	const { can } = usePermissions();
-
-	const hasPermission = (resource: string) => {
-		if (resource === "") return true;
-		return can(resource, "read");
-	};
+	const { visible, permitido } = useAccesoMenu();
 
 	return (
 		<nav
@@ -280,11 +290,11 @@ function SidebarContent({ onNavigate }: SidebarContentProps) {
 			className="flex-1 py-4 px-3 space-y-5 overflow-y-auto overscroll-contain"
 		>
 			{SIDEBAR_GROUPS.map((group) => {
+				const items = group.items.filter((item) => visible(item.href));
+				if (items.length === 0) return null;
 				// Grupos con hideIfNoAccess se ocultan completamente si no hay acceso a ningún item
 				if (group.hideIfNoAccess) {
-					const anyAccessible = group.items.some((item) =>
-						hasPermission(item.resource),
-					);
+					const anyAccessible = items.some((item) => permitido(item.resource));
 					if (!anyAccessible) return null;
 				}
 
@@ -294,11 +304,11 @@ function SidebarContent({ onNavigate }: SidebarContentProps) {
 							{group.title}
 						</p>
 						<ul className="space-y-0.5">
-							{group.items.map((item) => (
+							{items.map((item) => (
 								<li key={item.label}>
 									<SidebarNavItem
 										item={item}
-										hasAccess={hasPermission(item.resource)}
+										hasAccess={permitido(item.resource)}
 										onNavigate={onNavigate}
 									/>
 								</li>
@@ -316,6 +326,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps) {
 export function Sidebar() {
 	return (
 		<aside className="hidden md:flex sticky top-16 h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col border-r border-border bg-muted/20">
+			<RanchoSelector />
 			<SidebarContent />
 			<div className="px-4 py-3 border-t border-border">
 				<p className="text-[10px] text-muted-foreground/40 text-center">
@@ -362,6 +373,7 @@ export function MobileSidebarTrigger({
 						Sistema Ganadero
 					</SheetTitle>
 				</SheetHeader>
+				<RanchoSelector onCambio={() => setOpen(false)} />
 				<SidebarContent onNavigate={() => setOpen(false)} />
 				<div className="px-4 py-3 border-t border-border">
 					<p className="text-[10px] text-muted-foreground/40 text-center">
